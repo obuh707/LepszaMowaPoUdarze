@@ -83,6 +83,9 @@ class ScreenshotsTest {
         DemoData.seed(ctx.filesDir)
         DemoData.seedStroke(ctx.filesDir)
         Thread.sleep(5000)                                   // emulator jeszcze się „rozgrzewa”
+        // pierwsze uruchomienie aplikacji bywa puste (ładowanie) – zrzut próbny i jego usunięcie
+        shot("_rozgrzewka", of<MainActivity>(), waitMs = 8000)
+        sh("rm -f /sdcard/Download/zrzuty/_rozgrzewka.png")
         shot("tel-01-start", of<MainActivity>())
         shot("tel-01b-start-kafelki", of<MainActivity>(), scroll = true)
         fun stroke(name: String, screen: String, waitMs: Long = 3000) =
