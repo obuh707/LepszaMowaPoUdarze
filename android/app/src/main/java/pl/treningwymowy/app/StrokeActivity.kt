@@ -1077,7 +1077,7 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun nextStep() { imStep++; if (imStep >= imSteps.size) { imStep = 0; imIdx++ }; showImitate() }
         when (imStep) {
             0 -> {
-                button("▶ Pokaż wzór (2 razy)", primary = true) { speak(item) { main.postDelayed({ speak(item) }, 700) } }
+                button("▶ Pokaż wzór (2 razy)", primary = true) { val g = gen; speak(item) { main.postDelayed({ if (g == gen) speak(item) }, 700) } }
                 button("Dalej ▶") { nextStep() }
             }
             1 -> {
@@ -1190,7 +1190,8 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     if (mStep == 3) {
                         val half = (pattern.size / 2).coerceAtLeast(1)
                         playTones(pattern.take(half).map { it.second }, 480); animate(half)
-                        main.postDelayed({ go() }, half * 600L + 200)
+                        val g = gen
+                        main.postDelayed({ if (g == gen) go() }, half * 600L + 200)
                     } else go()
                 }
             }
