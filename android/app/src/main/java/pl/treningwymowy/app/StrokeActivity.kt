@@ -225,7 +225,7 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             into.addView(this)
         }
 
-    private fun row(vararg buttons: Pair<String, () -> Unit>, into: LinearLayout = root, tall: Boolean = false) {
+    private fun row(vararg buttons: Pair<String, () -> Unit>, into: LinearLayout = root, tall: Boolean = false, wrap: Boolean = false) {
         val r = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -235,8 +235,10 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             r.addView(Button(this).apply {
                 text = label; textSize = (if (tall) 34f else 16f) * scale; isAllCaps = false
                 setOnClickListener { action() }
-                layoutParams = LinearLayout.LayoutParams(0, dp(if (tall) 110 else if (big) 68 else 56), 1f)
+                layoutParams = LinearLayout.LayoutParams(0,
+                    if (wrap) ViewGroup.LayoutParams.MATCH_PARENT else dp(if (tall) 110 else if (big) 68 else 56), 1f)
                     .apply { if (i > 0) marginStart = dp(8) }
+                if (wrap) minHeight = dp(if (big) 84 else 68)
             })
         }
         into.addView(r)
@@ -1414,7 +1416,7 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         button("🪪 Karta „Mam afazję”", primary = true) { showCard() }
         val all = StrokeContent.BOARD + ownPhrases().map { "⭐" to it }
         all.chunked(2).forEach { pair ->
-            row(*pair.map { (e, t) -> "$e\n$t" to { speak(t) } }.toTypedArray(), tall = false)
+            row(*pair.map { (e, t) -> "$e\n$t" to { speak(t) } }.toTypedArray(), wrap = true)
         }
         hint("Własne zwroty (⭐) – dodaj poniżej. Usuwanie: przycisk „Usuń własne”.", 10)
         val f = editField("Nowy zwrot, np. „Chcę zadzwonić do Ani”")

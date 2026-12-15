@@ -43,31 +43,32 @@ apraksją mowy i dyzartrią po udarze (opis w [android/README.md](android/README
 
 <table>
 <tr>
+<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-01b-start-kafelki.png" width="240" alt="Ekran startowy – kafelki"><br><b>Ekran startowy – kafelki</b><br><sub>niżej na ekranie startowym: nowy kafelek „🧠 Po udarze”</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-14-po-udarze.png" width="240" alt="Po udarze – menu"><br><b>Po udarze – menu</b><br><sub>szukanie słów, czasowniki i zdania, ćwiczenia przy apraksji</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-15-po-udarze-dalej.png" width="240" alt="Po udarze – menu (dalej)"><br><b>Po udarze – menu (dalej)</b><br><sub>codzienne sytuacje, rozumienie, czytanie, pisanie, wyraźna mowa, ustawienia i raport</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-16-nazywanie.png" width="240" alt="Nazywanie z podpowiedziami"><br><b>Nazywanie z podpowiedziami</b><br><sub>obrazek i coraz mocniejsze podpowiedzi: znaczenie → pierwsza sylaba → zdanie → powtórzenie</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-16-nazywanie.png" width="240" alt="Nazywanie z podpowiedziami"><br><b>Nazywanie z podpowiedziami</b><br><sub>obrazek i coraz mocniejsze podpowiedzi: znaczenie → pierwsza sylaba → zdanie → powtórzenie</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-17-cechy-znaczenia.png" width="240" alt="Cechy znaczenia"><br><b>Cechy znaczenia</b><br><sub>grupa, do czego służy, gdzie, jak wygląda – a na końcu nazwa</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-18-siec-czasownika.png" width="240" alt="Sieć czasownika"><br><b>Sieć czasownika</b><br><sub>kto? co? – a potem całe zdania z tym czasownikiem</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-19-rozbuduj-zdanie.png" width="240" alt="Rozbuduj zdanie"><br><b>Rozbuduj zdanie</b><br><sub>kto → gdzie → dlaczego; gdy brakuje słów – wybór z dwóch</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-19-rozbuduj-zdanie.png" width="240" alt="Rozbuduj zdanie"><br><b>Rozbuduj zdanie</b><br><sub>kto → gdzie → dlaczego; gdy brakuje słów – wybór z dwóch</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-20-drille.png" width="240" alt="Drille (apraksja)"><br><b>Drille (apraksja)</b><br><sub>10 słów na tę samą głoskę, czytane bez zatrzymywania aż do 100%</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-21-terapia-melodyczna.png" width="240" alt="Terapia melodyczna"><br><b>Terapia melodyczna</b><br><sub>sylaby wysokie i niskie, melodia, stukanie dużym przyciskiem i wibracja</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-22-skrypt.png" width="240" alt="Skrypty"><br><b>Skrypty</b><br><sub>wyuczone wypowiedzi w 5 etapach – tu „z lukami”</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-22-skrypt.png" width="240" alt="Skrypty"><br><b>Skrypty</b><br><sub>wyuczone wypowiedzi w 5 etapach – tu „z lukami”</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-23-tablica.png" width="240" alt="Tablica komunikacyjna"><br><b>Tablica komunikacyjna</b><br><sub>dotknij, a lektor powie; własne zwroty</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-24-karta-afazja.png" width="240" alt="Karta „Mam afazję”"><br><b>Karta „Mam afazję”</b><br><sub>do pokazania rozmówcy albo przeczytania na głos</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-25-rozumienie.png" width="240" alt="Rozumienie ze słuchu"><br><b>Rozumienie ze słuchu</b><br><sub>lektor mówi, Ty wskazujesz obrazek</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-25-rozumienie.png" width="240" alt="Rozumienie ze słuchu"><br><b>Rozumienie ze słuchu</b><br><sub>lektor mówi, Ty wskazujesz obrazek</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-26-pisanie.png" width="240" alt="Pisanie"><br><b>Pisanie</b><br><sub>ułóż słowo z liter; także przepisywanie z pamięci i dyktando</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-27-wyrazna-mowa.png" width="240" alt="Wyraźna mowa krok po kroku"><br><b>Wyraźna mowa krok po kroku</b><br><sub>od słów do rozmowy, poziom zaliczony przy 80%</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-28-ustawienia.png" width="240" alt="Tryb „po udarze”"><br><b>Tryb „po udarze”</b><br><sub>duże przyciski, dłuższy czas na odpowiedź, wolny lektor, ocena przez opiekuna</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-28-ustawienia.png" width="240" alt="Tryb „po udarze”"><br><b>Tryb „po udarze”</b><br><sub>duże przyciski, dłuższy czas na odpowiedź, wolny lektor, ocena przez opiekuna</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/zrzuty/tel-29-raport.png" width="240" alt="Raport dla logopedy"><br><b>Raport dla logopedy</b><br><sub>14 dni: wyniki, trudne słowa, potrzebne podpowiedzi – do wysłania mailem</sub></td>
 </tr>
 </table>

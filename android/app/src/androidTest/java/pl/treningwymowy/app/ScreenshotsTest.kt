@@ -31,11 +31,12 @@ class ScreenshotsTest {
     }
 
     /** Bez ActivityScenario (czekał na bezczynność aplikacji i się wieszał): start, odczekanie, zrzut. */
-    private fun shot(name: String, intent: Intent, waitMs: Long = 3500) {
+    private fun shot(name: String, intent: Intent, waitMs: Long = 3500, scroll: Boolean = false) {
         android.util.Log.i("Zrzuty", "start $name")
         runCatching {
             ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             Thread.sleep(waitMs)
+            if (scroll) { sh("input swipe 540 1900 540 500 600"); Thread.sleep(1500) }
             sh("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")   // np. „Launcher nie odpowiada”
             Thread.sleep(500)
             sh("screencap -p /sdcard/Download/zrzuty/$name.png")
@@ -83,6 +84,7 @@ class ScreenshotsTest {
         DemoData.seedStroke(ctx.filesDir)
         Thread.sleep(5000)                                   // emulator jeszcze się „rozgrzewa”
         shot("tel-01-start", of<MainActivity>())
+        shot("tel-01b-start-kafelki", of<MainActivity>(), scroll = true)
         fun stroke(name: String, screen: String, waitMs: Long = 3000) =
             shot(name, of<StrokeActivity>().putExtra(StrokeActivity.EXTRA_DEMO, true).putExtra(StrokeActivity.EXTRA_SCREEN, screen), waitMs)
         stroke("tel-14-po-udarze", "hub")
