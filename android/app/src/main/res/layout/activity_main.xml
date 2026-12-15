@@ -198,6 +198,23 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <LinearLayout
+                android:baselineAligned="false"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/tileStroke"
+                    style="@style/Tile">
+
+                    <TextView style="@style/TileIcon" android:text="🧠" />
+                    <TextView style="@style/TileTitle" android:text="Po udarze" />
+                    <TextView style="@style/TileSub" android:text="afazja, apraksja, wyraźna mowa" />
+                </LinearLayout>
+            </LinearLayout>
+
             <Button
                 android:id="@+id/homePlanButton"
                 style="@style/PrimaryButton"

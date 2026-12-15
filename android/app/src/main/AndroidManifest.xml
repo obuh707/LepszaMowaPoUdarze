@@ -71,6 +71,12 @@
             android:name=".CheckupActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".StrokeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".SwallowService"
             android:exported="false"

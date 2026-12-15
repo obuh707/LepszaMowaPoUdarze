@@ -255,6 +255,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         findViewById<View>(R.id.tileSwallow).setOnClickListener { SwallowService.showDialog(this) }
         findViewById<View>(R.id.tileLadder).setOnClickListener { open(LadderActivity::class.java) }
         findViewById<View>(R.id.tileTalk).setOnClickListener { open(CommunicationActivity::class.java) }
+        findViewById<View>(R.id.tileStroke).setOnClickListener { open(StrokeActivity::class.java) }
         findViewById<Button>(R.id.homePlanButton).setOnClickListener { open(DailyPlanActivity::class.java) }
         findViewById<Button>(R.id.materialsButton).setOnClickListener { open(MaterialsActivity::class.java) }
         findViewById<Button>(R.id.lectorVoiceButton).setOnClickListener { LectorVoiceDialog.show(this) { restartTts(sample = true) } }

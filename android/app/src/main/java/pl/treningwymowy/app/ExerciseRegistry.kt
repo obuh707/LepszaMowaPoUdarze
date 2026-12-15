@@ -10,7 +10,7 @@ object ExerciseRegistry {
     private val SPEECH = SpontaneousHistory.METRICS.filter { it.key != "score" }
 
     /** Wszystkie ćwiczenia + wpisy drabinki głoski (także głosek z zaimportowanych pakietów). */
-    val ALL: List<Info> get() = BASE + LadderContent.SOUNDS.flatMap { snd ->
+    val ALL: List<Info> get() = BASE + STROKE + LadderContent.SOUNDS.flatMap { snd ->
         // drabinka głoski: osobny wpis dla każdej głoski i poziomu (na liście tylko te z wynikami)
         LadderContent.Level.values().map { lv ->
             Info(LadderContent.historyKey(snd, lv), "Drabinka ${snd.sounds} – ${lv.title.lowercase()}", "🪜",
@@ -108,6 +108,43 @@ object ExerciseRegistry {
         Info("SOFT_ONSET", "Miękki początek głosu", "🪶", listOf(
             Metric("soft", "Miękkie starty", "%", true), Metric("hard", "Twarde starty", "", false)))
     )
+
+    /** Ćwiczenia modułu „Po udarze” ([StrokeActivity]). */
+    private val STROKE: List<Info> = listOf(
+        Info(StrokeContent.K_NAMING, "Po udarze: nazywanie", "🖼", listOf(
+            Metric("noCue", "Bez podpowiedzi", "%", true), Metric("passed", "Nazwane (z podpowiedzią)", "%", true),
+            Metric("cue", "Średni poziom podpowiedzi", "", false), Metric("sem", "Błędy znaczeniowe", "", false),
+            Metric("phon", "Błędy brzmieniowe", "", false))),
+        Info(StrokeContent.K_SFA, "Po udarze: cechy znaczenia", "🧩", listOf(
+            Metric("named", "Nazwane", "%", true), Metric("features", "Opisane cechy", "z 5", true))),
+        Info(StrokeContent.K_PCA, "Po udarze: cechy brzmienia", "🔤", listOf(
+            Metric("features", "Trafione cechy", "%", true), Metric("named", "Nazwane", "%", true))),
+        Info(StrokeContent.K_VNEST, "Po udarze: sieć czasownika", "🔗", listOf(
+            Metric("answers", "Pomysły", "", true), Metric("sentences", "Zdania dobrze", "%", true))),
+        Info(StrokeContent.K_RET, "Po udarze: rozbudowuj zdanie", "➕", listOf(
+            Metric("wordsStart", "Słowa na początku", "", true), Metric("wordsEnd", "Słowa na końcu", "", true),
+            Metric("full", "Pełne zdanie samodzielnie", "%", true))),
+        Info(StrokeContent.K_INFLECT, "Po udarze: odmiana", "🔄", listOf(
+            Metric("correct", "Poprawnie", "%", true), Metric("wrongForm", "Inna forma słowa", "", false))),
+        Info(StrokeContent.K_DRILL, "Po udarze: drille", "🥁", listOf(
+            Metric("passed", "Wyraźne słowa", "%", true), Metric("time", "Czas zestawu", "s", false))),
+        Info(StrokeContent.K_IMITATE, "Po udarze: patrz, słuchaj, mów", "👀", listOf(
+            Metric("echo", "Po lektorze", "%", true), Metric("alone", "Samodzielnie", "%", true))),
+        Info(StrokeContent.K_MIT, "Po udarze: terapia melodyczna", "🎶", listOf(
+            Metric("alone", "Samodzielnie", "%", true), Metric("answer", "Odpowiedź na pytanie", "%", true))),
+        Info(StrokeContent.K_AUTO, "Po udarze: mowa automatyczna", "🔁", listOf(Metric("passed", "Zgodność", "%", true))),
+        Info(StrokeContent.K_SCRIPT, "Po udarze: skrypty", "📜", listOf(
+            Metric("score", "Zgodność", "%", true), Metric("stage", "Etap", "z 5", true))),
+        Info(StrokeContent.K_COMPREHEND, "Po udarze: rozumienie", "👂", listOf(
+            Metric("correct", "Poprawnie", "%", true), Metric("level", "Poziom", "", true))),
+        Info(StrokeContent.K_READ, "Po udarze: czytanie", "📖", listOf(
+            Metric("correct", "Poprawnie", "%", true), Metric("level", "Poziom", "", true))),
+        Info(StrokeContent.K_WRITE, "Po udarze: pisanie", "✏️", listOf(
+            Metric("correct", "Poprawnie", "%", true), Metric("level", "Poziom", "", true)))
+    ) + StrokeContent.ClearLevel.values().map { lv ->
+        Info(StrokeContent.clearKey(lv), "Wyraźna mowa – ${lv.title.lowercase()}", lv.icon, listOf(
+            Metric("passed", "Zaliczone", "%", true), Metric("firstTry", "Za 1. razem", "%", true)))
+    }
 
     fun get(key: String) = ALL.firstOrNull { it.key == key }
 
