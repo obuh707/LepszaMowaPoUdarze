@@ -38,4 +38,38 @@ object DemoData {
         }
         f.writeText(sb.toString())
     }
+
+    /** Przykładowe wyniki modułu „Po udarze” (2 tygodnie) – dopisywane do historii (zrzuty ekranu). */
+    fun seedStroke(filesDir: File, days: Int = 14) {
+        val rnd = Random(11)
+        val f = File(filesDir, "spontaneous_history.jsonl")
+        val now = System.currentTimeMillis()
+        val sb = StringBuilder()
+        fun line(t: Long, task: String, vararg kv: Pair<String, Any>) {
+            val o = JSONObject().put("time", t).put("task", task)
+            for ((k, v) in kv) o.put(k, v)
+            sb.append(o).append('\n')
+        }
+        fun r(a: Double, b: Double) = a + rnd.nextDouble() * (b - a)
+        val words = listOf("parasol", "czajnik", "rower", "pszczoła", "nożyczki", "cebula", "budzik", "szalik")
+        for (d in days downTo 0) {
+            if (d % 5 == 4) continue
+            val p = 1.0 - d.toDouble() / days
+            val t = now - d * 86_400_000L - 7_200_000L
+            val detail = words.joinToString("; ") { w ->
+                val cue = if (rnd.nextDouble() < 0.35 + 0.4 * p) 0 else if (rnd.nextDouble() < 0.8) (1 + rnd.nextInt(3)) else -1
+                "$w:$cue:" + if (cue == 0) "" else if (rnd.nextBoolean()) "błąd znaczeniowy" else "błąd brzmieniowy"
+            }
+            line(t, "STROKE_NAMING", "noCue" to 35 + 40 * p + r(-6.0, 6.0), "passed" to 75 + 20 * p + r(-4.0, 4.0),
+                "cue" to 2.2 - 1.2 * p + r(-0.2, 0.2), "sem" to (3 - 2 * p).toInt().toDouble(), "phon" to (2 - p).toInt().toDouble(),
+                "items" to 8.0, "detail" to detail)
+            line(t + 600_000, "STROKE_DRILL", "passed" to 60 + 35 * p + r(-5.0, 5.0), "time" to 24 - 8 * p + r(-2.0, 2.0), "detail" to "p/1")
+            line(t + 900_000, "STROKE_MIT", "alone" to 40 + 45 * p + r(-8.0, 8.0), "answer" to 30 + 50 * p + r(-8.0, 8.0), "detail" to "")
+            if (d % 2 == 0) line(t + 1_200_000, "STROKE_SCRIPT", "score" to 55 + 35 * p + r(-5.0, 5.0),
+                "stage" to (1 + 3 * p).toInt().toDouble(), "detail" to "Telefon do przychodni")
+            if (d % 3 == 0) line(t + 1_500_000, "STROKE_COMPREHEND", "correct" to 70 + 25 * p + r(-5.0, 5.0), "level" to 1.0,
+                "detail" to "Słowo – wskaż obrazek")
+        }
+        f.appendText(sb.toString())
+    }
 }

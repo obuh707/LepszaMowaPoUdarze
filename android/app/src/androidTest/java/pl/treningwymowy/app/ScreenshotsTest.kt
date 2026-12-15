@@ -69,4 +69,34 @@ class ScreenshotsTest {
         shot("tel-12-postepy", of<ProgressActivity>())
         shot("tel-13-materialy", of<MaterialsActivity>())
     }
+
+    /**
+     * Tylko ekrany, które różnią się od aplikacji Lepsza Mowa: ekran startowy (kafelek „Po udarze”)
+     * i moduł „Po udarze”. Pozostałe zrzuty są skopiowane z repozytorium LepszaMowa.
+     */
+    @Test
+    fun strokeScreenshots() {
+        sh("mkdir -p /sdcard/Download/zrzuty")
+        DemoData.seed(ctx.filesDir)
+        DemoData.seedStroke(ctx.filesDir)
+        shot("tel-01-start", of<MainActivity>())
+        fun stroke(name: String, screen: String, waitMs: Long = 3000) =
+            shot(name, of<StrokeActivity>().putExtra(StrokeActivity.EXTRA_DEMO, true).putExtra(StrokeActivity.EXTRA_SCREEN, screen), waitMs)
+        stroke("tel-14-po-udarze", "hub")
+        stroke("tel-15-po-udarze-dalej", "hub2")
+        stroke("tel-16-nazywanie", "naming")
+        stroke("tel-17-cechy-znaczenia", "sfa")
+        stroke("tel-18-siec-czasownika", "vnest")
+        stroke("tel-19-rozbuduj-zdanie", "ret")
+        stroke("tel-20-drille", "drill")
+        stroke("tel-21-terapia-melodyczna", "mit")
+        stroke("tel-22-skrypt", "script")
+        stroke("tel-23-tablica", "board")
+        stroke("tel-24-karta-afazja", "card")
+        stroke("tel-25-rozumienie", "comp")
+        stroke("tel-26-pisanie", "write")
+        stroke("tel-27-wyrazna-mowa", "clear")
+        stroke("tel-28-ustawienia", "settings")
+        stroke("tel-29-raport", "report")
+    }
 }
