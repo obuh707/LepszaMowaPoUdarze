@@ -102,7 +102,44 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 if (b != null) b() else finish()
             }
         })
-        showHub()
+        demo = intent.getBooleanExtra(EXTRA_DEMO, false)
+        val screen = intent.getStringExtra(EXTRA_SCREEN)
+        if (screen != null) runCatching { openScreen(screen) }.onFailure { showHub() } else showHub()
+    }
+
+    companion object {
+        /** Ekran do otwarcia od razu (zrzuty ekranu do dokumentacji). */
+        const val EXTRA_SCREEN = "screen"
+        /** Tryb pokazowy: bez sprawdzania modelu mowy. */
+        const val EXTRA_DEMO = "demo"
+    }
+
+    private var demo = false
+
+    /** Otwiera konkretny ekran z przykładowym stanem – do zrzutów ekranu w README. */
+    private fun openScreen(screen: String) {
+        fun pic(n: String) = StrokeContent.picByName(n) ?: StrokeContent.PICS.first()
+        when (screen) {
+            "hub2" -> { showHub(); (root.parent as? ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } } }
+            "naming" -> { nItems = listOf(pic("parasol"), pic("czajnik"), pic("rower")); nIdx = 0; nCue = 2; nRes.clear(); showNaming(null) }
+            "sfa" -> { sfaPic = pic("czajnik"); sfaStep = 2; sfaCount = 1; showSfa() }
+            "vnest" -> { vVerb = StrokeContent.VERBS[0]; vStep = 6; showVnest() }
+            "ret" -> { rScene = StrokeContent.SCENES[0]; rStep = 2; rCount = 1; showRet() }
+            "drill" -> { dSound = "p"; dSets = StrokeContent.drillSets("p"); dIdx = 0; showDrill() }
+            "mit" -> { mItems = listOf(StrokeContent.MIT[0]); mIdx = 0; mStep = 2; showMit() }
+            "scripts" -> showScripts()
+            "script" -> practiceScript(1, 2)
+            "board" -> showBoard()
+            "card" -> showCard()
+            "comp" -> { cMode = 0; cIdx = 0; cGood = 0; cTotal = 0; showComp() }
+            "read" -> { rdMode = 2; rdIdx = 0; rdGood = 0; showRead() }
+            "write" -> { wMode = 1; wIdx = 0; wGood = 0; wPic = pic("rower"); wCopies = 0; wBuilt = StringBuilder("ro"); showWrite() }
+            "clear" -> showClearStairs()
+            "settings" -> showSettings()
+            "caregiver" -> showCaregiver()
+            "report" -> showReport()
+            else -> showHub()
+        }
     }
 
     override fun onInit(status: Int) {
@@ -188,7 +225,7 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             into.addView(this)
         }
 
-    private fun row(vararg buttons: Pair<String, () -> Unit>, into: LinearLayout = root, tall: Boolean = false) {
+    private fun row(vararg buttons: Pair<String, () -> Unit>, into: LinearLayout = root, tall: Boolean = false, wrap: Boolean = false) {
         val r = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -198,8 +235,10 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             r.addView(Button(this).apply {
                 text = label; textSize = (if (tall) 34f else 16f) * scale; isAllCaps = false
                 setOnClickListener { action() }
-                layoutParams = LinearLayout.LayoutParams(0, dp(if (tall) 110 else if (big) 68 else 56), 1f)
+                layoutParams = LinearLayout.LayoutParams(0,
+                    if (wrap) ViewGroup.LayoutParams.MATCH_PARENT else dp(if (tall) 110 else if (big) 68 else 56), 1f)
                     .apply { if (i > 0) marginStart = dp(8) }
+                if (wrap) minHeight = dp(if (big) 84 else 68)
             })
         }
         into.addView(r)
@@ -254,7 +293,7 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         synchronized(doneCallbacks) { doneCallbacks.clear() }
     }
 
-    private fun needModel(then: () -> Unit): Unit = ModelGate.ensure(this, { status(it) }, then)
+    private fun needModel(then: () -> Unit): Unit = if (demo) then() else ModelGate.ensure(this, { status(it) }, then)
 
     private fun hasMic(): Boolean {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return true
@@ -1377,7 +1416,7 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         button("🪪 Karta „Mam afazję”", primary = true) { showCard() }
         val all = StrokeContent.BOARD + ownPhrases().map { "⭐" to it }
         all.chunked(2).forEach { pair ->
-            row(*pair.map { (e, t) -> "$e\n$t" to { speak(t) } }.toTypedArray(), tall = false)
+            row(*pair.map { (e, t) -> "$e\n$t" to { speak(t) } }.toTypedArray(), wrap = true)
         }
         hint("Własne zwroty (⭐) – dodaj poniżej. Usuwanie: przycisk „Usuń własne”.", 10)
         val f = editField("Nowy zwrot, np. „Chcę zadzwonić do Ani”")

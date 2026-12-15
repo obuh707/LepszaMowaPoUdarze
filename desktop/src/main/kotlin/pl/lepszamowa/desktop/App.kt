@@ -7,7 +7,8 @@ import javax.swing.SwingUtilities
 
 /** Dane aplikacji: na Windows w %APPDATA%\LepszaMowa, gdzie indziej w ~/.lepszamowa. */
 object App : Context(
-    (System.getenv("APPDATA")?.let { File(it, "LepszaMowa") } ?: File(System.getProperty("user.home"), ".lepszamowa")).also { it.mkdirs() }
+    (System.getProperty("lepszamowa.data")?.let { File(it) }
+        ?: System.getenv("APPDATA")?.let { File(it, "LepszaMowa") } ?: File(System.getProperty("user.home"), ".lepszamowa")).also { it.mkdirs() }
 ) {
     const val VERSION = "2.2"
 
