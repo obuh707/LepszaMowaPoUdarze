@@ -17,7 +17,10 @@ import javax.swing.JPanel
 import javax.swing.UIManager
 import javax.swing.WindowConstants
 
-fun main() {
+fun main(args: Array<String>) {
+    // tryb zrzutów: osobny, tymczasowy folder danych – nie rusza historii użytkownika
+    if (args.firstOrNull() == "--screenshots")
+        System.setProperty("lepszamowa.data", java.nio.file.Files.createTempDirectory("lepszamowa-zrzuty").toString())
     // Vosk zwraca tekst w UTF-8; JNA domyślnie czyta go w kodowaniu Windows (cp1250) i psuje polskie litery
     // („zarzÄ…d” zamiast „zarząd”). Musi być ustawione, zanim JNA się załaduje.
     System.setProperty("jna.encoding", "UTF-8")
@@ -28,6 +31,10 @@ fun main() {
     UIManager.put("defaultFont", Fonts.plain(16))
     // zaimportowane pakiety materiałów (np. z książek użytkownika) – w danych programu, nie w instalacji
     runCatching { Materials.init(java.io.File(App.filesDir, "materials")) }
+    if (args.firstOrNull() == "--screenshots") {
+        Screenshots.run(java.io.File(args.getOrElse(1) { "zrzuty" }), args.getOrNull(2)?.let { java.io.File(it) })
+        return
+    }
     App.ui { MainWindow().isVisible = true }
 }
 
@@ -137,6 +144,6 @@ class HomeScreen(private val win: MainWindow) : JPanel(BorderLayout()) {
         if (Tts.checked && !Tts.available) notes += "Lektor: brak polskiego głosu. Kliknij „Głos lektora” i pobierz naturalny głos " +
             "(ok. 20 MB, potem działa bez internetu). Bez lektora wszystko inne działa."
         status.setHtml(notes.joinToString("\n\n"), 760)
-        status.isVisible = notes.isNotEmpty()
+        status.isVisible = notes.isNotEmpty() && !Screenshots.active
     }
 }

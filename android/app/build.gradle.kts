@@ -22,6 +22,8 @@ fun sherpaAar(): File {
 }
 
 android {
+    // przykładowy pakiet materiałów dla testu zrzutów ekranu
+    sourceSets["androidTest"].assets.srcDir("../../docs")
     namespace = "pl.treningwymowy.app"
     compileSdk = 35
 
@@ -29,6 +31,7 @@ android {
         applicationId = "pl.treningwymowy.app"
         minSdk = 29
         targetSdk = 35
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 28
         versionName = "2.2"
         // tylko telefony (ARM) – biblioteki dla emulatorów x86 tylko powiększałyby aplikację
@@ -79,4 +82,8 @@ dependencies {
     implementation(files(sherpaAar()))
     implementation("org.apache.commons:commons-compress:1.27.1")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
