@@ -242,3 +242,42 @@ Zapisane nagranie to dokładnie ten dźwięk, który został oceniony.
 
 Jeśli ocena jest zbyt surowa, obniż `VOSK_LOW_CONFIDENCE` (np. do 0,55).
 Liczba prób: `MAX_ATTEMPTS`, lista słów: `DEFAULT_WORDS` (oba w `MainActivity.kt`).
+
+## Po udarze (kafelek „🧠 Po udarze”, `StrokeActivity.kt`, treści: `StrokeContent.kt`)
+Ćwiczenia przy afazji, apraksji mowy i dyzartrii po udarze. Rodzaje ćwiczeń wzorowane na opisach metod terapii;
+wszystkie słowa, zdania i obrazki (emoji) są własne.
+
+**Szukanie słów**
+- **Nazywanie z podpowiedziami** – obrazek → próba → podpowiedzi coraz mocniejsze: znaczenie, pierwsza sylaba,
+  zdanie do dokończenia, powtórzenie. Zapis, przy której podpowiedzi się udało. Rozpoznawanie z ograniczonym słownikiem
+  (nazwy wszystkich obrazków) + rozpoznawanie swobodne; rodzaj błędu: znaczeniowy („kot” zamiast „pies”), brzmieniowy, inne słowo.
+- **Cechy znaczenia** – grupa, do czego służy, gdzie, jak wygląda, skojarzenia → nazwa.
+- **Cechy brzmienia** – pierwsza głoska, liczba sylab, ostatnia głoska, słowo na tę samą głoskę → nazwa.
+
+**Czasowniki i zdania**
+- **Sieć czasownika** – kto? co? (3 pary), czytanie zdań, gdzie? dlaczego?, całe zdanie.
+- **Rozbudowuj zdanie** – „Co się dzieje?” → kto → gdzie → dlaczego (wybór z dwóch, gdy brakuje słów) → całe zdanie samodzielnie;
+  porównanie długości wypowiedzi na początku i na końcu.
+- **Odmiana** – czas, osoba, liczba, przypadek; rozpoznaje „inną formę tego samego słowa”.
+
+**Apraksja**
+- **Drille** – zestawy po 10 słów na tę samą głoskę (jedno-, dwu-, wielosylabowe), czytane bez zatrzymywania aż do 100%;
+  aplikacja pamięta zestaw dla każdej głoski. Słowa: własna lista + pasujące słowa z zestawów wg głosek.
+- **Patrz, słuchaj, mów razem** – lusterko, wzór, mówienie chórem, echo, samodzielnie.
+- **Terapia melodyczna** – zwrot na dwóch dźwiękach, sylaby wysokie/niskie, stukanie (duży przycisk) i wibracja;
+  7 kroków od słuchania do odpowiedzi na pytanie.
+- **Mowa automatyczna** – serie (dni, miesiące, liczenie) i przysłowia, lektor zaczyna.
+
+**Codzienne sytuacje** – **skrypty** (5 etapów: z lektorem → sam → luki → większe luki → z pamięci; własne skrypty,
+słowa w `[ ]` nie są sprawdzane), **tablica komunikacyjna** (lektor mówi zwrot, własne zwroty) i **karta „Mam afazję”**,
+**porady dla opiekuna** i **ocena przez opiekuna** (✓/✗ po każdej próbie zamiast samego rozpoznawania).
+
+**Rozumienie, czytanie, pisanie** – wskaż obrazek (słowo, dwa słowa po kolei, „do czego służy”), pytania tak/nie;
+czytanie po cichu (słowo, opis, pisownia: morze/może, rzeka/żeka…); pisanie (przepisz 3× i z pamięci, ułóż z liter, dyktando).
+
+**Wyraźna mowa krok po kroku** – słowa → zwroty → zdania → akapit (ocena rozpoznawaniem w zwykłej sesji słów/zdań)
+→ opis obrazka → rozmowa (nagranie, odsłuch, samoocena); poziom zaliczony przy 80%.
+
+**Tryb „po udarze”** (⚙️): duże litery i przyciski, dłuższy czas na odpowiedź, wolniejszy lektor, ocena przez opiekuna,
+długość serii (5/8/12/20). **📋 Raport dla logopedy** – ostatnie 14 dni: wyniki pierwsze/ostatnie/średnie,
+słowa sprawiające trudność i potrzebne podpowiedzi; udostępnianie mailem. Wyniki są też w „📈 Postępy”.
