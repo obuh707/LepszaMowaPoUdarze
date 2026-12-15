@@ -14,8 +14,18 @@ fun sherpaAar(): File {
     if (!f.exists()) {
         f.parentFile.mkdirs()
         val tmp = File(f.path + ".part")
-        uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/${f.name}").toURL().openStream()
-            .use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        // GitHub czasem odpowiada chwilowym błędem (502) – kilka prób z przerwą
+        var attempt = 0
+        while (true) {
+            try {
+                uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/${f.name}").toURL().openStream()
+                    .use { i -> tmp.outputStream().use { i.copyTo(it) } }
+                break
+            } catch (e: java.io.IOException) {
+                if (++attempt >= 5) throw e
+                Thread.sleep(5000L * attempt)
+            }
+        }
         tmp.renameTo(f)
     }
     return f
