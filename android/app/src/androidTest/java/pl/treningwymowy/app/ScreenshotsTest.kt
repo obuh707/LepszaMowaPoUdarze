@@ -36,6 +36,8 @@ class ScreenshotsTest {
         runCatching {
             ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             Thread.sleep(waitMs)
+            sh("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")   // np. „Launcher nie odpowiada”
+            Thread.sleep(500)
             sh("screencap -p /sdcard/Download/zrzuty/$name.png")
         }.onFailure { android.util.Log.e("Zrzuty", "$name: $it") }
         android.util.Log.i("Zrzuty", "koniec $name")
@@ -79,6 +81,7 @@ class ScreenshotsTest {
         sh("mkdir -p /sdcard/Download/zrzuty")
         DemoData.seed(ctx.filesDir)
         DemoData.seedStroke(ctx.filesDir)
+        Thread.sleep(5000)                                   // emulator jeszcze się „rozgrzewa”
         shot("tel-01-start", of<MainActivity>())
         fun stroke(name: String, screen: String, waitMs: Long = 3000) =
             shot(name, of<StrokeActivity>().putExtra(StrokeActivity.EXTRA_DEMO, true).putExtra(StrokeActivity.EXTRA_SCREEN, screen), waitMs)
