@@ -87,7 +87,7 @@ object ExerciseRegistry {
         Info("MEANING", "Słowo brzmi jak znaczenie", "🔉", listOf(Metric("match", "Trafione", "%", true))),
         Info("GROWING", "Rosnące zdanie", "🪜", listOf(Metric("parts", "Kawałki na oddechu", "", true), Metric("words", "Słowa", "", true))),
         Info("LOUD_STEPS", "Schody głośności", "📶", listOf(Metric("range", "Rozpiętość", "dB", true), Metric("steps", "Wyraźne stopnie", "", true))),
-        Info("STACCATO", "Staccato i legato", "🔘", listOf(Metric("ok", "Udane", "%", true), Metric("legato", "Legato", "s", true))),
+        Info("STACCATO", "Samogłoski: staccato i legato", "🔘", listOf(Metric("ok", "Udane", "%", true), Metric("legato", "Legato", "s", true), Metric("rate", "Tempo osobno", "na s", null))),
         Info("PITCH_STEPS", "Schody tonu", "🪜", listOf(Metric("dir", "Trafione stopnie", "%", true), Metric("spread", "Nierówność stopni", "półt.", false))),
         Info("TEMPO_CHANGE", "Przyspiesz i zwolnij", "⏩", listOf(Metric("ratio", "Zmiana tempa", "×", true))),
         Info("EMOTION", "Jedno zdanie – różne emocje", "🎭", listOf(

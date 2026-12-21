@@ -145,8 +145,12 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
     private var halfIdx = 0
     private var softIdx = 0
     // --- samogłoski: kwadrat, imię, koncentracja, emocja ---
-    private var squareRowIdx = 0
-    private var squareLegato = true
+    private var stSetKey = "six"
+    private var stTempo = VoiceContent.StaccatoTempo.CALM
+    private var stStep = 0
+    private var exhaleSound = "f"
+    private var puffSound = "f"
+    private var stRow: List<String> = listOf("a", "e", "i", "o", "u", "y")
     private var myName = ""
     private var concGrid = VoiceContent.concentrationGrid()
     private var concQs = VoiceContent.concentrationQuestions()
@@ -204,6 +208,10 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
         series = VoiceContent.series(prefs.getString("series", "days") ?: "days")
         halfIdx = prefs.getInt("halfIdx", 0).coerceIn(0, VoiceContent.HALF_BREATH_PHRASES.size - 1)
         myName = prefs.getString("myName", "") ?: ""
+        stSetKey = prefs.getString("stSet", "six") ?: "six"
+        exhaleSound = (prefs.getString("exhaleSound", "f") ?: "f").takeIf { it in VoiceContent.EXHALE_SOUNDS } ?: "f"
+        puffSound = (prefs.getString("puffSound", "f") ?: "f").takeIf { it in VoiceContent.PUFF_SOUNDS } ?: "f"
+        stTempo = runCatching { VoiceContent.StaccatoTempo.valueOf(prefs.getString("stTempo", "CALM") ?: "CALM") }.getOrDefault(VoiceContent.StaccatoTempo.CALM)
 
         buildMenu()
         mainButton.setOnClickListener { onMain() }
@@ -346,7 +354,10 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.SCENE -> scene = VoiceContent.SCENES.filter { it != scene }.random()
             Exercise.HALF_BREATH -> if (state == State.RESULT) setHalf(halfIdx + 1)
             Exercise.SOFT_ONSET -> if (state == State.RESULT) softIdx = (softIdx + 1) % VoiceContent.SOFT_ONSET_SETS.size
-            Exercise.VOWEL_SQUARE -> if (state == State.RESULT) squareRowIdx = (squareRowIdx + 1) % VoiceContent.VOWEL_ROWS.size
+            Exercise.STACCATO -> {
+                if (state == State.RESULT) stStep++
+                stRow = VoiceContent.staccatoRow(VoiceContent.vowelRowSet(stSetKey), stStep)
+            }
             Exercise.CONCENTRATION -> { concGrid = VoiceContent.concentrationGrid(); concQs = VoiceContent.concentrationQuestions() }
             Exercise.EMO_VOWEL -> emoV = VoiceContent.EMO_VOWELS.filter { it != emoV }.random()
             Exercise.PUSH -> { pushIdx = 0; pushTakes.clear() }
@@ -439,10 +450,28 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.SOFT_ONSET -> VoiceContent.SOFT_ONSET_SETS.forEachIndexed { i, set ->
                 options.addView(chip(set.take(2).joinToString(", ") + "…", i == softIdx) { softIdx = i; showExercise() })
             }
-            Exercise.VOWEL_SQUARE -> {
-                options.addView(chip("płynnie (legato)", squareLegato) { squareLegato = true; showExercise() })
-                options.addView(chip("osobno (staccato)", !squareLegato) { squareLegato = false; showExercise() })
-                options.addView(chip("Rząd ${squareRowIdx + 1} z 6 ▶", true) { squareRowIdx = (squareRowIdx + 1) % 6; showExercise() })
+            Exercise.EXHALE -> VoiceContent.EXHALE_SOUNDS.forEach { s ->
+                options.addView(chip(s + if (s in VoiceContent.VOICED_SOUNDS) " (z głosem)" else "", s == exhaleSound) {
+                    exhaleSound = s; getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("exhaleSound", s).apply(); showExercise() })
+            }
+            Exercise.PUFFS -> VoiceContent.PUFF_SOUNDS.forEach { s ->
+                options.addView(chip(s, s == puffSound) {
+                    puffSound = s; getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("puffSound", s).apply(); showExercise() })
+            }
+            Exercise.STACCATO -> {
+                VoiceContent.vowelRowSets().forEach { s ->
+                    options.addView(chip(s.title, s.key == stSetKey) {
+                        stSetKey = s.key; stStep = 0
+                        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("stSet", s.key).apply()
+                        stRow = VoiceContent.staccatoRow(s, 0); showExercise()
+                    })
+                }
+                VoiceContent.StaccatoTempo.values().forEach { t ->
+                    options.addView(chip("⏱ ${t.label}", t == stTempo) {
+                        stTempo = t; getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("stTempo", t.name).apply(); showExercise()
+                    })
+                }
+                options.addView(chip("Inny rząd ▶", false) { stStep++; stRow = VoiceContent.staccatoRow(VoiceContent.vowelRowSet(stSetKey), stStep); showExercise() })
             }
             Exercise.NAME_VOWELS -> options.addView(chip("✏️ " + myName.ifBlank { "Wpisz imię" }, true) { askName() })
             Exercise.EMO_VOWEL -> VoiceContent.EMO_VOWELS.forEach { v ->
@@ -634,15 +663,16 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
                 prompt.gravity = android.view.Gravity.START
                 breathWordsPrompt(-1)
             }
-            Exercise.EXHALE -> "fffffffff…"
-            Exercise.PUFFS -> "f!  f!  fff!  f!  ffff!"
+            Exercise.EXHALE -> VoiceContent.exhalePrompt(exhaleSound)
+            Exercise.PUFFS -> VoiceContent.puffPrompt(puffSound)
             Exercise.GROWING -> {
                 prompt.textSize = 21f
                 prompt.gravity = android.view.Gravity.START
                 spans(VoiceExerciseAnalyzer.growingSegs(growing, -1))
             }
             Exercise.LOUD_STEPS -> { prompt.textSize = 26f; "„$loudWord” × 4\n\n" + VoiceContent.LOUD_STEP_LABELS.joinToString(" →\n") }
-            Exercise.STACCATO -> { prompt.textSize = 28f; "a · o · e · u · i · y\n\naoeuiy" }
+            Exercise.STACCATO -> { prompt.textSize = 32f
+                "${stRow.joinToString("  ·  ")}\n\n${stRow.joinToString("") { it + it }}" }
             Exercise.PITCH_STEPS -> { prompt.textSize = 26f; "$pitchVowel\n↗ 1 · 2 · 3 · 4\n↘ 3 · 2 · 1" }
             Exercise.TEMPO_CHANGE -> { prompt.textSize = 24f; "1 2 3 4 5 6 7 8 9 10\n\n" +
                 (if (tempoUp) "bardzo wolno → bardzo szybko" else "bardzo szybko → bardzo wolno") }
@@ -658,9 +688,6 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.FATIGUE -> "1, 2, 3 … 50"
             Exercise.MELODIC -> melodicPrompt(-1)
             Exercise.PACING -> { prompt.textSize = 24f; pacingSentence }
-            Exercise.VOWEL_SQUARE -> { prompt.textSize = 34f
-                VoiceContent.VOWEL_ROWS[squareRowIdx].joinToString(if (squareLegato) " – " else "  ·  ") +
-                    if (squareLegato) "\n\njednym ciągiem" else "\n\nkażda krótko, osobno" }
             Exercise.NAME_VOWELS -> {
                 val v = VoiceContent.nameVowels(myName)
                 if (v.isEmpty()) { prompt.textSize = 22f; "Wpisz swoje imię i nazwisko (✏️)" }
@@ -682,7 +709,8 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             ex == Exercise.LONG_READ && breathMarksOn -> "Czytaj grupę do „/” jednym ciągiem, przy „/” krótka pauza i oddech."
             ex == Exercise.HALF_BREATH -> "Po naciśnięciu Start poprowadzę pełny oddech, potem pół wdechu i zdanie."
             ex == Exercise.SOFT_ONSET -> "Słowo – przerwa – słowo… Pomyśl ciche „h” przed każdym słowem."
-            ex == Exercise.VOWEL_SQUARE -> if (squareLegato) "Wdech i cały rząd na jednym wydechu – każda samogłoska lekko wydłużona." else "Wdech i sześć krótkich samogłosek z przerwą."
+            ex == Exercise.STACCATO -> VoiceContent.vowelRowSet(stSetKey).how.ifBlank { "Wdech, rząd osobno, krótka pauza, ten sam rząd płynnie." } +
+                " Tempo części osobnej: ${stTempo.how}."
             ex == Exercise.NAME_VOWELS -> "Każdą samogłoskę wydłuż, między nimi krótka przerwa."
             ex == Exercise.CONCENTRATION -> "Czytaj rzędami. Gdy na dole pojawi się pytanie – odpowiedz i wróć do samogłosek."
             ex == Exercise.EMO_VOWEL -> "Jak: ${VoiceContent.EMO_HOW[emoV.emotion]}."
@@ -854,7 +882,7 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.SERIES -> speak(series.items.joinToString(", "), UTT_SAMPLE, 0.8f)
             Exercise.HALF_BREATH -> speak(VoiceContent.HALF_BREATH_PHRASES[halfIdx], UTT_SAMPLE, 0.85f)
             Exercise.SOFT_ONSET -> speak(VoiceContent.SOFT_ONSET_SETS[softIdx].joinToString(". "), UTT_SAMPLE, 0.6f)
-            Exercise.VOWEL_SQUARE -> speak(VoiceContent.VOWEL_ROWS[squareRowIdx].joinToString(if (squareLegato) ", " else ". "), UTT_SAMPLE, 0.6f)
+            Exercise.STACCATO -> speak(stRow.joinToString(". ") + ". " + stRow.joinToString(" "), UTT_SAMPLE, 0.6f)
             Exercise.NAME_VOWELS -> speak(VoiceContent.nameVowels(myName).joinToString(". "), UTT_SAMPLE, 0.6f)
             Exercise.WALK -> speak(walkTopic, UTT_SAMPLE)
             Exercise.SCENE -> if (state == State.SCENE && turn < scene.lines.size) speak(scene.lines[turn].first, UTT_SAMPLE)
@@ -981,7 +1009,7 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.MEANING -> Triple(3_000, 15_000, true)
             Exercise.GROWING -> Triple(1_200, 60_000, false)
             Exercise.LOUD_STEPS -> Triple(2_500, 25_000, false)
-            Exercise.STACCATO -> Triple(2_000, 25_000, false)
+            Exercise.STACCATO -> Triple(2_000, 40_000, false)
             Exercise.PITCH_STEPS -> Triple(2_500, 40_000, true)
             Exercise.TEMPO_CHANGE -> Triple(2_000, 30_000, false)
             Exercise.DDK -> Triple(1_200, 15_000, false)
@@ -999,7 +1027,6 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.HALF_BREATH -> Triple(1_200, 20_000, false)
             Exercise.PUSH -> Triple(700, 15_000, false)
             Exercise.SOFT_ONSET -> Triple(2_500, 40_000, false)
-            Exercise.VOWEL_SQUARE -> if (squareLegato) Triple(1_200, 40_000, true) else Triple(2_000, 25_000, false)
             Exercise.NAME_VOWELS -> Triple(2_000, 30_000, false)
             Exercise.CONCENTRATION -> Triple(6_000, 90_000, false)
             Exercise.EMO_VOWEL -> Triple(900, 8_000, true)
@@ -1007,7 +1034,7 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
         }
         // ćwiczenia z długim, równym dźwiękiem lub szumem oddechu – bez tłumienia szumów telefonu
         val raw = ex in setOf(Exercise.EXHALE, Exercise.PUFFS, Exercise.VOWEL, Exercise.GLIDE, Exercise.TREMOR, Exercise.NOISE,
-            Exercise.PUSH, Exercise.SOFT_ONSET, Exercise.VOWEL_SQUARE, Exercise.NAME_VOWELS, Exercise.EMO_VOWEL)
+            Exercise.PUSH, Exercise.SOFT_ONSET, Exercise.STACCATO, Exercise.NAME_VOWELS, Exercise.EMO_VOWEL)
         liveDb.clear()
         concShown.clear()
         noiseFloorDb = null
@@ -1027,7 +1054,7 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.MEANING -> "🎤 „${meaning.first}” – krótka przerwa – „${meaning.second}”…"
             Exercise.GROWING -> "🎤 Weź wdech i czytaj na jednym oddechu jak najdalej…"
             Exercise.LOUD_STEPS -> "🎤 „${loudWord}” cztery razy: cicho – półgłosem – zwyczajnie – mocno…"
-            Exercise.STACCATO -> "🎤 a, o, e, u, i, y osobno… przerwa… potem płynnie aoeuiy"
+            Exercise.STACCATO -> "🎤 ${stRow.joinToString(", ")} osobno… pauza… potem płynnie ${stRow.joinToString("")}"
             Exercise.PITCH_STEPS -> "🎤 „$pitchVowel” – 4 stopnie w górę, 3 w dół, krótkie przerwy…"
             Exercise.TEMPO_CHANGE -> "🎤 Licz do 10 – " + (if (tempoUp) "od bardzo wolno do bardzo szybko…" else "od bardzo szybko do bardzo wolno…")
             Exercise.DDK -> "🎤 Powtarzaj „$ddkVariant” przez $DDK_SECONDS sekund…"
@@ -1036,8 +1063,8 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.ZONE -> "🎤 Czytaj – trzymaj wskaźnik w zielonej strefie"
             Exercise.LONG_READ -> "🎤 Czytaj cały tekst – naciśnij Stop na końcu"
             Exercise.BREATH_WORDS -> "🎤 Weź wdech i czytaj na jednym oddechu…"
-            Exercise.EXHALE -> "🎤 Wdech nosem i długie, równe „ffff”…"
-            Exercise.PUFFS -> "🎤 Krótkie wydechy przez 10 sekund…"
+            Exercise.EXHALE -> "🎤 Wdech nosem i długie, równe „${exhaleSound.repeat(3)}”…"
+            Exercise.PUFFS -> "🎤 Krótkie wydechy na „$puffSound” przez 10 sekund…"
             Exercise.LOGOTOMY -> "🎤 Czytaj sylaby – każdą osobno, równo…"
             Exercise.EMOTION -> "🎤 Powiedz zdanie ${emoList[emoIdx].first}…"
             Exercise.TREMOR -> "🎤 Spokojne, równe „aaaa”…"
@@ -1048,7 +1075,6 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.HALF_BREATH -> "🎤 Pół wdechu – i mów zdanie…"
             Exercise.PUSH -> "🎤 „aaa” ok. 3 s – ${VoiceContent.PUSH_TAKES[pushIdx].second}…"
             Exercise.SOFT_ONSET -> "🎤 Słowo – przerwa – słowo… miękko, jak z cichym „h”"
-            Exercise.VOWEL_SQUARE -> if (squareLegato) "🎤 Cały rząd jednym ciągiem…" else "🎤 Sześć krótkich samogłosek…"
             Exercise.NAME_VOWELS -> "🎤 ${VoiceContent.nameVowels(myName).joinToString(" – ")}…"
             Exercise.CONCENTRATION -> "🎤 Czytaj samogłoski rzędami…"
             Exercise.EMO_VOWEL -> "🎤 „${emoV.vowel}” – ${emoV.emotion}…"
@@ -1193,8 +1219,9 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
         ctx.halfPhrase = VoiceContent.HALF_BREATH_PHRASES[halfIdx]
         ctx.pushTakes = ArrayList(pushTakes)
         ctx.softWords = VoiceContent.SOFT_ONSET_SETS[softIdx]
-        ctx.squareRow = VoiceContent.VOWEL_ROWS[squareRowIdx]
-        ctx.squareLegato = squareLegato
+        ctx.stRow = stRow
+        ctx.breathSound = if (ex == Exercise.PUFFS) puffSound else exhaleSound
+        ctx.stTempo = stTempo
         ctx.nameVowels = VoiceContent.nameVowels(myName)
         ctx.concAsked = concShown.toList()
         ctx.emoVowel = emoV

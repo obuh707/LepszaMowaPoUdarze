@@ -28,7 +28,8 @@ object Materials {
         SERIES("series", "Szeregi na oddechu"),
         HALF_BREATH("halfBreath", "Pół wdechu i zdanie"),
         SOFT_ONSET("softOnset", "Miękki początek głosu"),
-        QUESTIONS("questions", "Mowa spontaniczna – pytania otwarte")
+        QUESTIONS("questions", "Mowa spontaniczna – pytania otwarte"),
+        VOWEL_ROWS("vowelRows", "Samogłoski: staccato i legato – zestawy rzędów")
     }
 
     /** Dodatki do drabinki: do istniejącej głoski (sound = r, l, s, sz, si, kg, pb) albo nowa głoska (z title). */
@@ -51,7 +52,8 @@ object Materials {
         val series: List<VoiceContent.Series>,
         val halfBreath: List<String>,
         val softOnset: List<List<String>>,
-        val questions: List<String> = emptyList()
+        val questions: List<String> = emptyList(),
+        val vowelRows: List<VoiceContent.VowelRowSet> = emptyList()
     ) {
         /** Ile pozycji pakiet ma dla danego ćwiczenia. */
         fun count(t: Target): Int = when (t) {
@@ -68,6 +70,7 @@ object Materials {
             Target.HALF_BREATH -> halfBreath.size
             Target.SOFT_ONSET -> softOnset.size
             Target.QUESTIONS -> questions.size
+            Target.VOWEL_ROWS -> vowelRows.sumOf { it.rows.size }
         }
 
         val targets: List<Target> get() = Target.values().filter { count(it) > 0 }
@@ -85,6 +88,7 @@ object Materials {
                 Target.HALF_BREATH -> "${halfBreath.size} zdań (pół wdechu)"
                 Target.SOFT_ONSET -> "${softOnset.size} grup (miękki start)"
                 Target.QUESTIONS -> "${questions.size} pytań"
+                Target.VOWEL_ROWS -> "${vowelRows.size} zest. samogłosek"
             }
         }
     }
@@ -100,6 +104,14 @@ object Materials {
         val a = optJSONArray(key) ?: return emptyList()
         return (0 until a.length()).mapNotNull { a.optJSONObject(it) }
     }
+
+    /** Zestawy rzędów samogłosek: {"title", "how", "rows": ["a e y i o u", …]} – w rzędzie tylko samogłoski ustne. */
+    private fun vowelRowSets(o: JSONObject, id: String): List<VoiceContent.VowelRowSet> =
+        o.objects("vowelRows").mapIndexedNotNull { i, s ->
+            val rows = s.strings("rows").map { r -> r.lowercase().filter { it in "aeiouy" }.map { it.toString() } }.filter { it.isNotEmpty() }
+            if (rows.isEmpty()) null else VoiceContent.VowelRowSet("ext:$id:$i", "📚 " + s.optString("title").ifBlank { "Zestaw ${i + 1}" },
+                s.optString("how").trim(), rows)
+        }
 
     private fun slug(s: String) = s.lowercase()
         .map { c -> when (c) { 'ą' -> 'a'; 'ć' -> 'c'; 'ę' -> 'e'; 'ł' -> 'l'; 'ń' -> 'n'; 'ó' -> 'o'; 'ś' -> 's'; 'ź', 'ż' -> 'z'; else -> c } }
@@ -156,7 +168,7 @@ object Materials {
         }
         val pack = Pack(id, title, o.optString("author").trim(), o.optString("note").trim(), sets, ladder,
             o.strings("twisters"), reading, o.strings("emotionSentences"), o.strings("melodicPhrases"), series,
-            o.strings("halfBreath"), soft, o.strings("questions"))
+            o.strings("halfBreath"), soft, o.strings("questions"), vowelRowSets(o, id))
         if (pack.targets.isEmpty()) throw IllegalArgumentException("Pakiet „$title” nie zawiera żadnych materiałów do ćwiczeń.")
         return pack
     }
@@ -251,4 +263,5 @@ object Materials {
     fun softOnset(): List<List<String>> = active(Target.SOFT_ONSET).flatMap { it.softOnset }
     fun ladder(): List<LadderExtra> = active(Target.LADDER).flatMap { it.ladder }
     fun questions(): List<String> = active(Target.QUESTIONS).flatMap { it.questions }
+    fun vowelRows(): List<VoiceContent.VowelRowSet> = active(Target.VOWEL_ROWS).flatMap { it.vowelRows }
 }

@@ -42,7 +42,8 @@ puste lub brakujące pomija się.
   "series": [ { "title": "Nazwa szeregu", "items": ["jeden", "dwa", "trzy"] } ],
   "halfBreath": ["Krótkie zdanie na pół wdechu."],
   "softOnset": [ ["Ala", "Ewa", "okno"] ],
-  "questions": ["Jakie miejsce najbardziej chciałbyś odwiedzić?"]
+  "questions": ["Jakie miejsce najbardziej chciałbyś odwiedzić?"],
+  "vowelRows": [ { "title": "Nazwa zestawu", "how": "Jak ćwiczyć", "rows": ["a e i", "o u y"] } ]
 }
 ```
 
@@ -57,6 +58,7 @@ puste lub brakujące pomija się.
 | `series` | Szeregi na oddechu | co najmniej 2 pozycje |
 | `halfBreath` | Pół wdechu i zdanie | |
 | `softOnset` | Miękki początek głosu | grupy słów zaczynających się od samogłoski lub „h” |
+| `vowelRows` | Samogłoski: staccato i legato | zestawy rzędów; w rzędzie tylko samogłoski ustne (a e i o u y), rozdzielone spacją |
 | `questions` | Mowa spontaniczna – pytania otwarte (też „Oddech przed odpowiedzią”) | pytania, na które odpowiada się pełnymi zdaniami |
 
 Pakiet o tym samym `id` (albo tytule, gdy brak `id`) przy ponownym imporcie zastępuje poprzedni.

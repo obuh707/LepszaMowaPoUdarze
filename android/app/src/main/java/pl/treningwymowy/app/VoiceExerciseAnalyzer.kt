@@ -70,8 +70,9 @@ object VoiceExerciseAnalyzer {
         var halfPhrase = VoiceContent.HALF_BREATH_PHRASES.first()
         var pushTakes: List<ShortArray> = emptyList()
         var softWords: List<String> = emptyList()
-        var squareRow: List<String> = VoiceContent.VOWEL_ROWS.first()
-        var squareLegato = true
+        var stRow: List<String> = listOf("a", "e", "i", "o", "u", "y")
+        var breathSound = "f"
+        var stTempo: VoiceContent.StaccatoTempo = VoiceContent.StaccatoTempo.CALM
         var nameVowels: List<String> = emptyList()
         var concAsked: List<VoiceContent.ConcQuestion> = emptyList()
         var emoVowel: VoiceContent.EmoVowel = VoiceContent.EMO_VOWELS.first()
@@ -232,27 +233,57 @@ object VoiceExerciseAnalyzer {
                 o.detail = "„${c.loudWord}”: %.0f dB".format(range)
             }
             Exercise.STACCATO -> {
+                val n = c.stRow.size
                 val p = VoiceAnalysis.parts(raw, 0, minGap = 6) ?: return null
                 if (p.size < 2) return null
                 val leg = p.last()
                 val st = p.dropLast(1)
                 val shortOnes = st.count { it.durationSec <= 0.6 }
-                val stOk = st.size in 5..8 && shortOnes >= st.size - 1
-                val legOk = leg.durationSec >= 1.0
+                val countOk = st.size == n || (n >= 5 && abs(st.size - n) <= 1)
+                val stOk = countOk && shortOnes >= st.size - 1
+                // tempo części osobnej: samogłoski na sekundę (od pierwszej do ostatniej)
+                val rate = if (st.size >= 3) (st.size - 1) / (st.last().startSec - st.first().startSec).coerceAtLeast(0.1) else null
+                val tempoOk = rate == null || rate in c.stTempo.min..c.stTempo.max
+                // część płynna: długość i równość (głośność, wysokość)
+                val legMin = maxOf(0.8, 0.45 * n)
+                val legOk = leg.durationSec >= legMin
+                val f0 = (leg.startSec * 100).toInt()
+                val f1 = ((leg.startSec + leg.durationSec) * 100).toInt()
+                val en = ProsodyAnalyzer.energyTrack(raw).let { e -> (f0 until minOf(f1, e.size)).map { e[it] } }
+                val pmax = en.maxOrNull() ?: 0.0
+                val loudSd = en.filter { it > pmax - 20 }.let { l -> if (l.size < 10) null else kotlin.math.sqrt(l.map { (it - l.average()).let { d -> d * d } }.average()) }
+                val hz = ProsodyAnalyzer.pitchTrack(raw).let { t -> (f0 until minOf(f1, t.size)).mapNotNull { t[it].takeIf { h -> h > 0 } } }
+                val pitchSd = if (hz.size < 10) null else hz.map { 12 * kotlin.math.ln(it / hz.sorted()[hz.size / 2]) / kotlin.math.ln(2.0) }
+                    .let { l -> kotlin.math.sqrt(l.map { it * it }.average()) }
+                val loudOk = loudSd == null || loudSd <= 4.0
+                val pitchOk = pitchSd == null || pitchSd <= 2.5
+                val all = stOk && legOk && tempoOk && loudOk && pitchOk
                 o.headline = when {
-                    stOk && legOk -> "✅ Kropki i jedna płynna linia"
-                    !stOk -> "Samogłoski osobno: rozdziel je wyraźniej"
-                    else -> "Część płynna była za krótka lub się rwała"
+                    all -> "✅ Kropki i jedna równa, płynna linia"
+                    !stOk -> "Część osobno: rozdziel samogłoski wyraźniej"
+                    !legOk -> "Część płynna była za krótka lub się rwała"
+                    !tempoOk -> "Dobrze – tylko tempo części osobnej inne niż wybrane"
+                    else -> "Dobrze – wyrównaj jeszcze część płynną"
                 }
-                o.headlineTone = if (stOk && legOk) Tone.GOOD else Tone.WARN
-                o.card("Staccato", "${st.size} ${if (st.size in 2..4) "dźwięki" else "dźwięków"}",
-                    if (stOk) "Każda samogłoska osobno, krótko – tak ma być." else "Celem jest 6 krótkich, oddzielnych samogłosek z wyraźną ciszą między nimi.",
+                o.headlineTone = if (all) Tone.GOOD else Tone.WARN
+                o.card("Osobno (staccato)", "${st.size} z $n",
+                    if (stOk) "Każda samogłoska osobno, krótko – tak ma być." else "Celem jest $n krótkich, oddzielnych samogłosek z wyraźną ciszą między nimi.",
                     if (stOk) Tone.GOOD else Tone.WARN)
-                o.card("Legato", "%.1f s".format(leg.durationSec),
-                    if (legOk) "Płynnie, bez przerw – samogłoski przechodzą jedna w drugą." else "Połącz samogłoski w jeden ciąg i nie przerywaj dźwięku – to jeden wydech.",
+                rate?.let { o.card("Tempo osobno", "%.1f na s".format(it), if (tempoOk) "Zgodnie z wybranym: ${c.stTempo.how}."
+                    else if (it < c.stTempo.min) "Wolniej niż „${c.stTempo.label}” – przyspiesz, możesz klaskać do każdej samogłoski."
+                    else "Szybciej niż „${c.stTempo.label}” – zwolnij, każda samogłoska ma być wyraźna.", if (tempoOk) Tone.GOOD else Tone.WARN) }
+                o.card("Płynnie (legato)", "%.1f s".format(leg.durationSec),
+                    if (legOk) "Bez przerw – samogłoski przechodzą jedna w drugą." else "Połącz samogłoski w jeden ciąg, każdą lekko wydłuż (razem co najmniej %.1f s).".format(legMin),
                     if (legOk) Tone.GOOD else Tone.WARN)
-                o.values = mapOf("staccato" to st.size.toDouble(), "legato" to leg.durationSec, "ok" to if (stOk && legOk) 100.0 else 0.0)
-                o.detail = "${st.size} + %.1f s".format(leg.durationSec)
+                if (loudSd != null || pitchSd != null) o.card("Równość części płynnej",
+                    listOfNotNull(loudSd?.let { "±%.1f dB".format(it) }, pitchSd?.let { "±%.1f półt.".format(it) }).joinToString(" · "),
+                    when {
+                        loudOk && pitchOk -> "Ta sama głośność i wysokość do końca – tak ma być."
+                        !loudOk -> "Głośność się chwieje – oprzyj głos na oddechu i nie ściszaj pod koniec."
+                        else -> "Wysokość „pływa” – trzymaj jeden ton, zmieniaj tylko kształt ust."
+                    }, if (loudOk && pitchOk) Tone.GOOD else Tone.WARN)
+                o.values = mapOf("ok" to if (all) 100.0 else 0.0, "legato" to leg.durationSec, "staccato" to st.size.toDouble(), "rate" to rate)
+                o.detail = c.stRow.joinToString("") + " · " + c.stTempo.label
             }
             Exercise.PITCH_STEPS -> {
                 val n = VoiceContent.PITCH_STEP_NOTES
@@ -629,18 +660,20 @@ object VoiceExerciseAnalyzer {
                 o.card("Słabnięcie", "%.1f dB".format(v.dropDb),
                     if (v.dropDb > 8) "Pod koniec wydech mocno słabł – zostaw sobie małą rezerwę powietrza." else "Wydech utrzymany do końca.",
                     if (v.dropDb > 8) Tone.WARN else Tone.GOOD)
+                if (c.breathSound in VoiceContent.VOICED_SOUNDS) o.card("Głoska z głosem", "„${c.breathSound}”",
+                    "Połóż dłoń na klatce piersiowej albo na czubku głowy – poczuj drgania. Gardło luźne, bez ściskania.", Tone.TEXT)
                 o.values = mapOf("duration" to v.durationSec, "loudnessSd" to v.loudnessSdDb, "drop" to v.dropDb)
-                o.detail = "%.1f s".format(v.durationSec)
+                o.detail = "%s: %.1f s".format(c.breathSound, v.durationSec)
             }
             Exercise.PUFFS -> {
                 val d = VoiceAnalysis.ddk(raw) ?: return null
                 o.headline = "Krótkich wydechów: ${d.syllables}"
                 o.headlineTone = if (d.syllables >= 15) Tone.GOOD else Tone.WARN
                 o.card("Tempo", "%.1f na sekundę".format(d.rate),
-                    "Zmieniaj długość wydechów – raz krótko, raz dłużej. Brzuch powinien pracować przy każdym „f”.",
+                    "Zmieniaj długość wydechów – raz krótko, raz dłużej. Brzuch powinien pracować przy każdym „${c.breathSound}”.",
                     Tone.GOOD)
                 o.values = mapOf("puffs" to d.syllables.toDouble(), "rate" to d.rate)
-                o.detail = "${d.syllables} wydechów"
+                o.detail = "${c.breathSound}: ${d.syllables} wydechów"
             }
             Exercise.BREATH_WORDS -> {
                 val list = RelaxContent.BREATH_WORDS
@@ -882,36 +915,6 @@ object VoiceExerciseAnalyzer {
                 o.colored = coloredText(ev.words)
                 o.values = mapOf("accuracy" to acc.toDouble(), "tapCv" to cv, "rate" to m.speechRate)
                 o.detail = c.pacingSentence
-            }
-            Exercise.VOWEL_SQUARE -> {
-                val row = c.squareRow.joinToString(" – ")
-                if (c.squareLegato) {
-                    val v = VoiceAnalysis.sustainedVowel(raw, maxGapFrames = 25) ?: return null
-                    val okLen = v.durationSec >= 4.0
-                    val okEven = v.loudnessSdDb <= 3.5
-                    val okPitch = (v.pitchSdSt ?: 0.0) <= 2.0
-                    o.headline = if (okLen && okEven) "✅ Cały rząd na jednym wydechu" else if (!okLen) "Rząd za krótki albo się przerwał" else "Głośność się chwiała"
-                    o.headlineTone = if (okLen && okEven) Tone.GOOD else Tone.WARN
-                    o.card("Czas", "%.1f s".format(v.durationSec), if (okLen) "Każda samogłoska wydłużona – tak ma być."
-                        else "Wydłuż każdą samogłoskę (ok. 1 s) i nie przerywaj dźwięku między nimi.", if (okLen) Tone.GOOD else Tone.WARN)
-                    o.card("Równa głośność", "±%.1f dB".format(v.loudnessSdDb), if (okEven) "Głos równy od początku do końca."
-                        else "Pod koniec głos słabnie albo „skacze” – oprzyj go na oddechu.", if (okEven) Tone.GOOD else Tone.WARN)
-                    v.pitchSdSt?.let { o.card("Wysokość", "±%.1f półtonu".format(it), if (okPitch) "Ta sama wysokość – dobrze."
-                        else "Ton „pływa” – trzymaj jedną wysokość, zmieniaj tylko kształt ust.", if (okPitch) Tone.GOOD else Tone.WARN) }
-                    o.values = mapOf("duration" to v.durationSec, "ok" to if (okLen && okEven) 100.0 else 0.0)
-                    o.detail = "płynnie: $row"
-                } else {
-                    val p = VoiceAnalysis.parts(raw, 0, minGap = 6) ?: return null
-                    val short = p.count { it.durationSec <= 0.6 }
-                    val ok = p.size == 6 && short >= 5
-                    o.headline = if (ok) "✅ Sześć krótkich, osobnych samogłosek" else "Samogłosek: ${p.size} z 6"
-                    o.headlineTone = if (ok) Tone.GOOD else Tone.WARN
-                    o.card("Staccato", "${p.size} / 6", if (ok) "Każda samogłoska jak kropka." else "Rozdziel samogłoski wyraźną ciszą i mów je krótko.",
-                        if (ok) Tone.GOOD else Tone.WARN)
-                    o.chart = p.map { it.db }; o.chartTitle = "Głośność kolejnych samogłosek:"
-                    o.values = mapOf("ok" to if (ok) 100.0 else 0.0)
-                    o.detail = "osobno: $row"
-                }
             }
             Exercise.NAME_VOWELS -> {
                 val want = c.nameVowels.size
