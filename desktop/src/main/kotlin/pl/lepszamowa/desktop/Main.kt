@@ -124,6 +124,7 @@ class HomeScreen(private val win: MainWindow) : JPanel(BorderLayout()) {
             add(Tile("🪜", "Drabinka głoski", "Jedna głoska od sylab po rozmowę – z lusterkiem i odsłuchem", Hues.TEAL) { win.open(LadderScreen(win)) })
             add(Tile("🗨", "Rozmowa i porady", "Tablica liter, powiedz za mnie, sygnały, porady dla rodziny", Hues.BLUE) { win.open(CommunicationScreen(win)) })
             add(Tile("📚", "Materiały dodatkowe", "Import własnych słów, zdań i tekstów (np. z książek)", Hues.ROSE) { win.open(MaterialsScreen(win)) })
+            add(Tile("🧠", "Po udarze", "Afazja, apraksja, wyraźna mowa – nazywanie, drille, terapia melodyczna, tablica", Hues.VIOLET) { win.open(StrokeScreen(win)) })
         }
         col.add(grid)
         col.add(gap(14))
