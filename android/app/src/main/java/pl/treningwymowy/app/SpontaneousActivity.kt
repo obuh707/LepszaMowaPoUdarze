@@ -80,6 +80,7 @@ class SpontaneousActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var photosButton: Button? = null
     private var unsplashButton: Button? = null
     private var llmButton: Button? = null
+    private var rateButton: Button? = null
     private lateinit var taskCredit: TextView
 
     // --- stan ---
@@ -307,6 +308,15 @@ class SpontaneousActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         menuList.addView(llmButton)
         updateLlmButton()
+        rateButton = Button(this).apply {
+            textSize = 17f
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60))
+                .apply { topMargin = dp(8) }
+            setOnClickListener { rateSettings() }
+        }
+        menuList.addView(rateButton)
+        updateRateButton()
         menuList.addView(Button(this).apply {
             text = getString(R.string.progress_button)
             textSize = 20f
@@ -364,6 +374,60 @@ class SpontaneousActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Unsplash.save(this, keyEdit.text.toString(), on.isChecked)
                 updatePhotosButton()
             }
+            .setNegativeButton("Anuluj", null)
+            .show()
+    }
+
+    // ------------------------------------------------------- definicja tempa
+
+    private fun updateRateButton() {
+        rateButton?.text = "⏱ Dobre tempo: " + RateDefinition.current.label()
+    }
+
+    /** Co liczy się jako dobre tempo: miara, jednostka i zakres od–do. */
+    private fun rateSettings() {
+        var d = RateDefinition.current
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        fun label(t: String) = TextView(this).apply { text = t; textSize = 15f; setPadding(0, dp(10), 0, dp(2)) }
+        val minEdit = android.widget.EditText(this).apply { textSize = 18f; inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL }
+        val maxEdit = android.widget.EditText(this).apply { textSize = 18f; inputType = minEdit.inputType }
+        fun fill() { minEdit.setText(d.fmt(d.min)); maxEdit.setText(d.fmt(d.max)) }
+        val measureGroup = android.widget.RadioGroup(this)
+        RateDefinition.Measure.values().forEach { m ->
+            measureGroup.addView(android.widget.RadioButton(this).apply { text = m.label; textSize = 16f; id = View.generateViewId(); isChecked = m == d.measure; tag = m })
+        }
+        val unitGroup = android.widget.RadioGroup(this)
+        RateDefinition.Unit.values().forEach { u ->
+            unitGroup.addView(android.widget.RadioButton(this).apply { text = u.label; textSize = 16f; id = View.generateViewId(); isChecked = u == d.unit; tag = u })
+        }
+        fun picked(g: android.widget.RadioGroup) = g.findViewById<View>(g.checkedRadioButtonId)?.tag
+        val reset = { d = RateDefinition.defaults(picked(measureGroup) as RateDefinition.Measure, picked(unitGroup) as RateDefinition.Unit); fill() }
+        measureGroup.setOnCheckedChangeListener { _, _ -> reset() }
+        unitGroup.setOnCheckedChangeListener { _, _ -> reset() }
+        box.addView(label("Co mierzyć:")); box.addView(measureGroup)
+        box.addView(label("Jednostka:")); box.addView(unitGroup)
+        box.addView(label("Dobre tempo – od:")); box.addView(minEdit)
+        box.addView(label("do:")); box.addView(maxEdit)
+        box.addView(TextView(this).apply {
+            text = "„Z przerwami” liczy całą wypowiedź razem z pauzami, „bez przerw” – samo mówienie. Zmiana miary albo jednostki wpisuje typowy zakres; możesz go poprawić, np. zgodnie z zaleceniem logopedy."
+            textSize = 14f; setTextColor(ContextCompat.getColor(this@SpontaneousActivity, R.color.text_secondary)); setPadding(0, dp(10), 0, 0)
+        })
+        fill()
+        AlertDialog.Builder(this)
+            .setTitle("Definicja dobrego tempa")
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Zapisz") { _, _ ->
+                val min = RateDefinition.parse(minEdit.text.toString())
+                val max = RateDefinition.parse(maxEdit.text.toString())
+                if (min == null || max == null || min <= 0 || max <= min) {
+                    android.widget.Toast.makeText(this, "Wpisz dwie liczby: „od” mniejsze niż „do”.", android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    RateDefinition.save(this, RateDefinition.Def(picked(measureGroup) as RateDefinition.Measure,
+                        picked(unitGroup) as RateDefinition.Unit, min, max))
+                    updateRateButton()
+                }
+            }
+            .setNeutralButton("Domyślne") { _, _ -> RateDefinition.save(this, RateDefinition.DEFAULT); updateRateButton() }
             .setNegativeButton("Anuluj", null)
             .show()
     }

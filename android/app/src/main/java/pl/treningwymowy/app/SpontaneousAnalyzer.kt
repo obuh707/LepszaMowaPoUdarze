@@ -949,14 +949,17 @@ object SpontaneousAnalyzer {
                 if (db < -38 || drop.isNotEmpty()) Tone.WARN else Tone.GOOD)
         }
 
-        val rate = m.speechRate
-        card("Tempo", "%.1f sylaby/s".format(rate),
+        val rd = RateDefinition.current
+        val rate = RateDefinition.value(m, rd) ?: m.speechRate
+        val other = if (rd.measure == RateDefinition.Measure.WITH_PAUSES) " Bez przerw: %.1f syl/s.".format(m.articulationRate)
+            else " Z przerwami: %.1f syl/s.".format(m.speechRate)
+        card("Tempo", "${rd.fmt(rate)} ${rd.unit.short}",
             when {
-                rate < 2.5 -> "Wolno (w tym przerwy). Bez przerw: %.1f syl/s.".format(m.articulationRate)
-                rate > 5.0 -> "Szybko – spróbuj zwolnić, mowa będzie wyraźniejsza."
-                else -> "Dobre tempo. Bez przerw: %.1f syl/s.".format(m.articulationRate)
+                rate < rd.min -> "Wolniej niż Twój zakres (${rd.label()})." + other
+                rate > rd.max -> "Szybciej niż Twój zakres (${rd.label()}) – spróbuj zwolnić, mowa będzie wyraźniejsza."
+                else -> "Dobre tempo – w Twoim zakresie (${rd.label()})." + other
             },
-            if (rate in 2.5..5.0) Tone.GOOD else Tone.WARN)
+            if (rate >= rd.min && rate <= rd.max) Tone.GOOD else Tone.WARN)
 
         card("Przerwy", "${m.pauseCount} (%.0f na minutę)".format(m.pausesPerMinute),
             buildString {

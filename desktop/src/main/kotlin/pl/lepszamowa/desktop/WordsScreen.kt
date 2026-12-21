@@ -76,7 +76,19 @@ class WordsScreen(
     private val stressRow = Compact(WrapLayout(java.awt.FlowLayout.CENTER, 6, 4)).apply { isOpaque = false; alignmentX = Component.CENTER_ALIGNMENT }
 
     private val progress = JLabel(" ").apply { font = Fonts.plain(16); foreground = Palette.textSecondary }
-    private val itemLabel = WrapLabel(" ").apply { horizontalAlignment = SwingConstants.CENTER; maxWidth = 1100; font = Fonts.bold(48); foreground = Palette.text }
+    private val itemLabel: WrapLabel = WrapLabel(" ").apply {
+        horizontalAlignment = SwingConstants.CENTER; maxWidth = 1100; fallbackWidth = 900; font = Fonts.bold(48); foreground = Palette.text
+        // wysokość zależy od szerokości kolumny – przelicz po zmianie rozmiaru, żeby zawinięte zdanie nie było ucięte
+        addComponentListener(object : java.awt.event.ComponentAdapter() {
+            private var lastW = -1
+            override fun componentResized(e: java.awt.event.ComponentEvent) { if (width != lastW) { lastW = width; relayoutItem() } }
+        })
+    }
+
+    /** Po zmianie tekstu albo szerokości: przelicz wysokość zdania, gdy kolumna zna już swoją szerokość. */
+    private fun relayoutItem(): Unit = javax.swing.SwingUtilities.invokeLater {
+        itemLabel.invalidate(); itemLabel.parent?.invalidate(); body.revalidate(); body.repaint()
+    }
     private val status = WrapLabel(" ").apply { horizontalAlignment = SwingConstants.CENTER; maxWidth = 1100; font = Fonts.plain(19); foreground = Palette.textSecondary }
     private val colored = WrapLabel(" ").apply { horizontalAlignment = SwingConstants.CENTER; maxWidth = 1100; font = Fonts.plain(22) }
     private val meter = LiveMeter()
@@ -262,6 +274,7 @@ class WordsScreen(
         progress.text = "${if (sentences) "Zdanie" else "Słowo"} ${idx + 1} z ${items.size}"
         itemLabel.font = if (sentences) Fonts.bold(30) else Fonts.bold(52)
         itemLabel.text = if (sentences) "<html><div style='text-align:center'>${escape(it.text)}</div></html>" else it.text
+        relayoutItem()
         colored.text = " "
         lastStress = null; lastChecks = null
         stressRow.removeAll()
@@ -327,6 +340,7 @@ class WordsScreen(
             "<span style='color:${Palette.hex(c)};font-size:$size%'>$t</span>"
         }.joinToString(" ")
         itemLabel.text = "<html><div style='text-align:center'>$html</div></html>"
+        relayoutItem()
         stressRow.removeAll()
         stressRow.add(JLabel("Akcent na:").apply { font = Fonts.plain(14); foreground = Palette.textSecondary })
         tokens.forEachIndexed { k, w ->

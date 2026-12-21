@@ -10,7 +10,7 @@ object App : Context(
     (System.getProperty("mowapoudarze.data")?.let { File(it) }
         ?: System.getenv("APPDATA")?.let { File(it, "MowaPoUdarze") } ?: File(System.getProperty("user.home"), ".mowapoudarze")).also { it.mkdirs() }
 ) {
-    const val VERSION = "2.3.5"
+    const val VERSION = "2.3.6"
 
     /** Folder na raporty i nagrania (Dokumenty\MowaPoUdarze). */
     val documents: File

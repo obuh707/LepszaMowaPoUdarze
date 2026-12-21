@@ -31,6 +31,7 @@ fun main(args: Array<String>) {
     UIManager.put("defaultFont", Fonts.plain(16))
     // zaimportowane pakiety materiałów (np. z książek użytkownika) – w danych programu, nie w instalacji
     runCatching { Materials.init(java.io.File(App.filesDir, "materials")) }
+    runCatching { pl.treningwymowy.app.RateDefinition.load(App) }
     if (args.firstOrNull() != "--screenshots") {
         // wysyłanie wyników na serwer (jeśli włączone przyciskiem „Wysyłanie na serwer”)
         pl.treningwymowy.app.ServerSync.platform = System.getProperty("os.name") + runCatching { " – " + java.net.InetAddress.getLocalHost().hostName }.getOrDefault("")

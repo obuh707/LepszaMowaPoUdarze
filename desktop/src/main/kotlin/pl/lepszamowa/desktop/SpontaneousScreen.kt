@@ -7,6 +7,7 @@ import pl.treningwymowy.app.SpontaneousAnalyzer.Analysis
 import pl.treningwymowy.app.SpontaneousContent
 import pl.treningwymowy.app.SpontaneousContent.Task
 import pl.treningwymowy.app.SpontaneousHistory
+import pl.treningwymowy.app.RateDefinition
 import pl.treningwymowy.app.SpeechLlm
 import pl.treningwymowy.app.Unsplash
 import pl.treningwymowy.app.WordMatcher
@@ -172,9 +173,47 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
         col.add(row(RoundButton("Składnia i sens (AI): " +
             if (llm.ready) "włączona – ${llm.provider.label.substringBefore(" (")}" else "wyłączona").apply {
                 addActionListener { llmSettings(); showMenu() }
+            },
+            RoundButton("Dobre tempo: " + RateDefinition.current.label()).apply {
+                addActionListener { rateSettings(); showMenu() }
             }))
         body.add(scroll(col), BorderLayout.CENTER)
         body.revalidate(); body.repaint()
+    }
+
+    /** Co liczy się jako dobre tempo: miara, jednostka i zakres od–do – jak w telefonie. */
+    private fun rateSettings() {
+        var d = RateDefinition.current
+        val measureBox = javax.swing.JComboBox(RateDefinition.Measure.values().map { it.label }.toTypedArray()).apply {
+            font = Fonts.plain(15); selectedIndex = d.measure.ordinal }
+        val unitBox = javax.swing.JComboBox(RateDefinition.Unit.values().map { it.label }.toTypedArray()).apply {
+            font = Fonts.plain(15); selectedIndex = d.unit.ordinal }
+        val minField = javax.swing.JTextField(8).apply { font = Fonts.plain(16) }
+        val maxField = javax.swing.JTextField(8).apply { font = Fonts.plain(16) }
+        fun fill() { minField.text = d.fmt(d.min); maxField.text = d.fmt(d.max) }
+        val reset = java.awt.event.ActionListener {
+            d = RateDefinition.defaults(RateDefinition.Measure.values()[measureBox.selectedIndex], RateDefinition.Unit.values()[unitBox.selectedIndex]); fill()
+        }
+        measureBox.addActionListener(reset); unitBox.addActionListener(reset)
+        fill()
+        val box = JPanel().apply { layout = javax.swing.BoxLayout(this, javax.swing.BoxLayout.Y_AXIS) }
+        fun lbl(t: String) = JLabel(t).apply { font = Fonts.plain(15); alignmentX = 0f }
+        listOf(lbl("Co mierzyć:"), measureBox, gap(8), lbl("Jednostka:"), unitBox, gap(8), lbl("Dobre tempo – od:"), minField,
+            gap(4), lbl("do:"), maxField, gap(8)).forEach { (it as java.awt.Component).let { c -> (c as? javax.swing.JComponent)?.alignmentX = 0f; box.add(c) } }
+        box.add(wrapLabel("„Z przerwami” liczy całą wypowiedź razem z pauzami, „bez przerw” – samo mówienie. Zmiana miary albo jednostki " +
+            "wpisuje typowy zakres; możesz go poprawić, np. zgodnie z zaleceniem logopedy.", 14, width = 420))
+        val r = JOptionPane.showOptionDialog(this, box, "Definicja dobrego tempa", JOptionPane.DEFAULT_OPTION,
+            JOptionPane.PLAIN_MESSAGE, null, arrayOf("Zapisz", "Domyślne", "Anuluj"), "Zapisz")
+        when (r) {
+            0 -> {
+                val min = RateDefinition.parse(minField.text); val max = RateDefinition.parse(maxField.text)
+                if (min == null || max == null || min <= 0 || max <= min)
+                    JOptionPane.showMessageDialog(this, "Wpisz dwie liczby: „od” mniejsze niż „do”.")
+                else RateDefinition.save(App, RateDefinition.Def(RateDefinition.Measure.values()[measureBox.selectedIndex],
+                    RateDefinition.Unit.values()[unitBox.selectedIndex], min, max))
+            }
+            1 -> RateDefinition.save(App, RateDefinition.DEFAULT)
+        }
     }
 
     /** Klucz Unsplash (Access Key) i włączenie losowych zdjęć – jak w telefonie. */

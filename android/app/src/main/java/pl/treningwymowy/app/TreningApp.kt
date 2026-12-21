@@ -37,6 +37,7 @@ class TreningApp : Application() {
         ServerSync.syncAsync(this)
         // zaimportowane pakiety materiałów (np. z książek użytkownika) – tylko w prywatnym katalogu aplikacji
         runCatching { Materials.init(File(filesDir, "materials")) }
+        runCatching { RateDefinition.load(this) }
     }
 }
 
