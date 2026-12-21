@@ -97,7 +97,7 @@ object PlanFlow : Application.ActivityLifecycleCallbacks {
 
     private fun showBanner(a: Activity) {
         val content = a.findViewById<FrameLayout>(android.R.id.content) ?: return
-        content.findViewWithTag<android.view.View>(BANNER_TAG)?.let { content.removeView(it) }
+        removeBanner(content)
         val d = a.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val nxt = next(a)
@@ -118,10 +118,10 @@ object PlanFlow : Application.ActivityLifecycleCallbacks {
         fun btn(t: String, onClick: () -> Unit) = Button(a).apply {
             text = t; isAllCaps = false; textSize = 16f; setOnClickListener { onClick() }
         }
-        row.addView(btn("✕ Zostań tutaj") { ready = false; content.removeView(box) })
+        row.addView(btn("✕ Zostań tutaj") { ready = false; removeBanner(content) })
         row.addView(btn(if (nxt != null) "Dalej ▶" else "Wróć do planu") {
             ready = false
-            content.removeView(box)
+            removeBanner(content)
             a.startActivity(Intent(a, DailyPlanActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_CONTINUE, nxt != null))
@@ -129,6 +129,35 @@ object PlanFlow : Application.ActivityLifecycleCallbacks {
         box.addView(row)
         content.addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply { setMargins(dp(8), dp(8), dp(8), 0) })
+        // Pasek nie zasłania ekranu: reszta ekranu przesuwa się w dół o jego wysokość.
+        box.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            if (v.parent === content) pushContent(content, v, v.height + dp(16))
+        }
+    }
+
+    /** Zapamiętane górne marginesy widoków ekranu sprzed pokazania paska. */
+    private val origTop = java.util.WeakHashMap<android.view.View, Int>()
+
+    private fun pushContent(content: FrameLayout, banner: android.view.View, offset: Int) {
+        for (i in 0 until content.childCount) {
+            val child = content.getChildAt(i)
+            if (child === banner) continue
+            val lp = child.layoutParams as? ViewGroup.MarginLayoutParams ?: continue
+            val base = origTop.getOrPut(child) { lp.topMargin }
+            if (lp.topMargin != base + offset) {
+                lp.topMargin = base + offset
+                child.post { child.layoutParams = lp }
+            }
+        }
+    }
+
+    private fun removeBanner(content: FrameLayout) {
+        content.findViewWithTag<android.view.View>(BANNER_TAG)?.let { content.removeView(it) }
+        for (i in 0 until content.childCount) {
+            val child = content.getChildAt(i)
+            val base = origTop.remove(child) ?: continue
+            (child.layoutParams as? ViewGroup.MarginLayoutParams)?.let { it.topMargin = base; child.layoutParams = it }
+        }
     }
 
     override fun onActivityResumed(activity: Activity) {

@@ -105,6 +105,10 @@ object ExerciseRegistry {
         Info("PUSH", "Głos z oparciem (pchanie)", "🤲", listOf(
             Metric("carry", "Zysk bez pchania", "dB", true), Metric("gain", "Zysk z pchaniem", "dB", true),
             Metric("loudness", "Głośność", "dB", true))),
+        Info("VOWEL_SQUARE", "Kwadrat samogłoskowy", "🔲", listOf(Metric("ok", "Udane", "%", true), Metric("duration", "Legato", "s", true))),
+        Info("NAME_VOWELS", "Przedstaw się samogłoskami", "🪪", listOf(Metric("ok", "Udane", "%", true))),
+        Info("CONCENTRATION", "Samogłoski na koncentrację", "🎯", listOf(Metric("answered", "Odpowiedzi", "%", true))),
+        Info("EMO_VOWEL", "Zgadnij emocję – samogłoska", "😮", listOf(Metric("hit", "Trafione", "%", true))),
         Info("SOFT_ONSET", "Miękki początek głosu", "🪶", listOf(
             Metric("soft", "Miękkie starty", "%", true), Metric("hard", "Twarde starty", "", false)))
     )
@@ -154,6 +158,11 @@ object ExerciseRegistry {
         SpontaneousContent.Task.PICTURE -> "Różne słowa"
         SpontaneousContent.Task.QUESTION -> "Długość (słowa)"
         SpontaneousContent.Task.FREE -> "Płynność %"
+        SpontaneousContent.Task.OPEN_STYLE -> "Otwarcie %"
+        SpontaneousContent.Task.CLOSE_STYLE -> "Zakończenie %"
+        SpontaneousContent.Task.MAIN_MESSAGE -> "Główny przekaz %"
+        SpontaneousContent.Task.AUDIENCE_Q -> "Odpowiedź %"
+        SpontaneousContent.Task.PLAIN -> "Prosty język %"
         SpontaneousContent.Task.STRUCTURE, SpontaneousContent.Task.SELL, SpontaneousContent.Task.SPINE -> "Kroki planu %"
         SpontaneousContent.Task.BREVITY -> "Trafność długości %"
         SpontaneousContent.Task.YES_AND -> "„Tak, i…” %"

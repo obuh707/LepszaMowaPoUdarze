@@ -11,6 +11,7 @@ object SpontaneousContent {
         "story" to Section("Opowiadanie", "Jak zacząć, żeby słuchacz chciał słuchać dalej, i jak sprawić, by zobaczył to, o czym mówisz."),
         "talk" to Section("Rozmowa", "Przedstawianie się, pogawędka, dobre pytania, słuchanie ze zrozumieniem i spokojna rozmowa o tym, co przeszkadza."),
         "humor" to Section("Z humorem", "Humor zbliża ludzi. Tu ćwiczysz pomysły i wyczucie chwili – pauzę przed puentą."),
+        "public" to Section("Wystąpienia", "Jak zacząć i jak skończyć, główny przekaz w jednym zdaniu, pytania z sali i prosty język – na wzór „Mówcy doskonałego”."),
         "memory" to Section("Słowa i pamięć", "Szukanie słów, pamięć słuchowa i mowa automatyczna – pomocne m.in. po udarze i przy kłopotach ze znajdowaniem słów.")
     )
 
@@ -91,6 +92,17 @@ object SpontaneousContent {
             "Powiedz coś zabawnego o codziennej sprawie: najpierw prawda, potem za co jej nie znosisz, a na koniec – za co ją uwielbiasz.", "humor"),
         PUNCHLINE("Pauza przed puentą", "⏸",
             "Przeczytaj żart. Przed puentą (pogrubioną) zrób krótką pauzę, a puentę powiedz wyraźnie i nie ciszej.", "humor"),
+        // --- wystąpienia ---
+        OPEN_STYLE("Otwarcie w stylu…", "🎬",
+            "Zacznij krótkie wystąpienie (30–60 s) na podany temat w wylosowanym stylu otwarcia. Analiza AI oceni, czy styl było słychać.", "public"),
+        CLOSE_STYLE("Zakończenie w stylu…", "🏁",
+            "Powiedz samo zakończenie wystąpienia (30–60 s) na podany temat w wylosowanym stylu – tak, żeby słuchacze je zapamiętali.", "public"),
+        MAIN_MESSAGE("Główny przekaz", "📌",
+            "Mów na temat przez około minutę, a na koniec podaj sedno w jednym zdaniu, zaczynając od „Krótko mówiąc…”.", "public"),
+        AUDIENCE_Q("Pytanie z sali", "🙋",
+            "Właśnie skończyłeś wystąpienie i ktoś z sali zadaje pytanie. Odpowiedz tak, jak radzi podpowiedź dla tego rodzaju pytania.", "public"),
+        PLAIN("Prosto zamiast żargonu", "🗣",
+            "Przeczytaj w myślach urzędowe, napuszone zdanie i powiedz to samo prostymi słowami – tak, jak powiedziałbyś sąsiadowi.", "public"),
         // --- słowa i pamięć ---
         LETTER("Słowa na literę", "🔤",
             "Masz minutę. Wymieniaj jak najwięcej różnych słów zaczynających się na podaną literę. Bez imion i nazw własnych.", "memory"),
@@ -491,7 +503,9 @@ object SpontaneousContent {
     const val WRONG_NAME_MS = 45_000
 
 
-    val QUESTIONS = listOf(
+    /** Pytania otwarte: wbudowane + z zaimportowanych pakietów materiałów. */
+    val QUESTIONS: List<String> get() = BASE_QUESTIONS + Materials.questions()
+    private val BASE_QUESTIONS = listOf(
         "Kto jest najciekawszą osobą, jaką spotkałeś w życiu?",
         "Dokąd najbardziej chciałbyś pojechać i dlaczego właśnie tam?",
         "Jakie wydarzenie najbardziej zmieniło Twoje życie?",
@@ -773,4 +787,151 @@ object SpontaneousContent {
         Series("Fortuna kołem…", "się toczy", true),
         Series("Głodnemu chleb…", "na myśli", true)
     )
+
+    // ------------------------------------------------- wystąpienia (na wzór „Mówcy doskonałego”)
+
+    val PUBLIC_TASKS = setOf(Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN)
+
+    /** Styl otwarcia/zakończenia: nazwa, jak to zrobić, słowa-ślady w wypowiedzi (do prostego sprawdzenia bez AI). */
+    class Style(val name: String, val how: String, val markers: List<String> = emptyList())
+
+    val OPEN_STYLES = listOf(
+        Style("Prosto z mostu", "Pierwsze zdanie to od razu Twój główny przekaz – bez wstępów."),
+        Style("Gdy byłem małym chłopcem", "Opowiedz konkretną sytuację, od której zaczęło się Twoje zainteresowanie tematem.",
+            listOf("było", "kiedy", "gdy", "lat temu", "pamiętam", "pewnego")),
+        Style("Opowiem wam o…", "Opowiedz o konkretnej osobie z imieniem, w której słuchacze odnajdą siebie.", listOf("opowiem", "miał na imię", "nazywał")),
+        Style("Odkrywczy banał", "Powiedz głośno coś oczywistego, o czym wszyscy wiedzą, ale nikt nie mówi.", listOf("wszyscy", "każdy", "wielu ludzi", "większość")),
+        Style("Dalekosiężna wizja", "Poproś słuchaczy, żeby wyobrazili sobie przyszłość, w której już to osiągnęli.", listOf("wyobraź", "wyobraźcie", "za rok", "za kilka lat", "przyszło")),
+        Style("Znane i miłe", "Zacznij od czegoś, z czym wszyscy się zgodzą – miłego i oczywistego.", listOf("dziś", "spotykamy", "wszyscy", "cieszę")),
+        Style("Bomba między oczy", "Zacznij od zaskakującego faktu albo liczby, która wstrząsa.", listOf("procent", "milion", "tysi", "co trzeci", "co drugi", "codziennie"))
+    )
+
+    val CLOSE_STYLES = listOf(
+        Style("Dokończenie historii", "Wróć do historii z początku i powiedz, jak się skończyła.", listOf("i wtedy", "okazało się", "w końcu", "do dziś", "skończyło")),
+        Style("Krótko mówiąc", "Podsumuj wszystko jednym zdaniem: „Krótko mówiąc, chodzi o to, że…”.", listOf("krótko mówiąc", "podsumowując", "w skrócie", "chodzi o to")),
+        Style("Rachunek zysków i strat", "Zestaw plusy i minusy – tak, żeby plusy wyraźnie wygrały.", listOf("plus", "minus", "zysk", "strat", "korzyś", "koszt", "zyskuj")),
+        Style("Wielka wizja", "Zakończ obrazem lepszego świata, który da się osiągnąć.", listOf("wyobraź", "świat", "przyszło", "kiedyś", "będzie")),
+        Style("Żądanie akcji", "Powiedz wprost, co słuchacze mają teraz zrobić.", listOf("zróbcie", "zapiszcie", "zacznijcie", "weźcie", "spróbujcie", "zachęcam", "proszę", "dziś wieczorem", "jutro")),
+        Style("Co z tym teraz zrobisz?", "Zakończ pytaniem, które oddaje decyzję słuchaczom.", listOf("co z tym", "co zrobisz", "jaką decyzję", "co wybierzesz", "a ty", "a wy"))
+    )
+
+    val SPEECH_TOPICS = listOf("Dlaczego warto codziennie spacerować", "Mój sposób na stres", "Jak oszczędzać prąd w domu",
+        "Dlaczego warto czytać książki", "Życie na wsi czy w mieście", "Jak przygotować się do wizyty u lekarza",
+        "Czego nauczyło mnie moje hobby", "Dlaczego warto uczyć się języków", "Jak dbać o głos na co dzień",
+        "Najlepszy sposób na niedzielę", "Dlaczego warto pomagać sąsiadom", "Jak namówić rodzinę do ruchu",
+        "Gotowanie w domu zamiast jedzenia na mieście", "Jak mądrze robić zakupy", "Dlaczego warto mieć zwierzę")
+
+    /** Rodzaj pytania z sali: nazwa, rada, przykładowe pytania, zwroty dobrej odpowiedzi. */
+    class QType(val name: String, val tip: String, val questions: List<String>, val good: List<String>)
+
+    val AUDIENCE_TYPES = listOf(
+        QType("Pytanie zamknięte (znasz odpowiedź)",
+            "Odpowiedz od razu „tak” albo „nie” i dodaj jedno zdanie uzasadnienia. Nie rozwlekaj.",
+            listOf("Czy to dużo kosztuje?", "Czy można to zrobić samemu w domu?", "Czy warto zacząć od razu?",
+                "Czy to jest bezpieczne dla starszych osób?", "Czy potrzebny jest specjalny sprzęt?", "Czy da się to robić codziennie?"),
+            listOf("tak", "nie", "oczywiście", "owszem", "raczej", "zdecydowanie")),
+        QType("Pytanie otwarte (znasz odpowiedź)",
+            "Odpowiedz w dwóch–trzech punktach („po pierwsze…, po drugie…”), a na koniec jedno zdanie podsumowania.",
+            listOf("Jak najlepiej zacząć?", "Dlaczego to jest takie ważne?", "Co radzi pan komuś, kto ma mało czasu?",
+                "Jakie są największe korzyści?", "Od czego zależy, czy się uda?", "Jakie błędy popełniamy najczęściej?"),
+            listOf("po pierwsze", "po drugie", "po trzecie", "najpierw", "potem", "na koniec", "podsumowując", "krótko mówiąc")),
+        QType("Pytanie, na które nie znasz odpowiedzi",
+            "Nie zgaduj. Powiedz uczciwie, że nie masz teraz tej informacji, i zaproponuj, jak ją zdobędziesz: „sprawdzę i dam znać”.",
+            listOf("Ile dokładnie osób w Polsce to robi?", "Jaki procent ludzi rezygnuje po miesiącu?", "Kto pierwszy wpadł na ten pomysł?",
+                "Co mówią najnowsze badania na ten temat?", "Ile to kosztuje w innych krajach?", "Jak to wyglądało sto lat temu?"),
+            listOf("nie wiem", "nie mam", "nie znam", "sprawdzę", "dowiem", "dam znać", "odezwę", "podeślę", "zapytam", "napiszę")),
+        QType("Pytanie pozorne (zarzut albo popis pytającego)",
+            "To nie jest prawdziwe pytanie, tylko opinia. Podziękuj, spokojnie nazwij, co usłyszałeś, i wróć do swojego tematu – bez kłótni.",
+            listOf("Czy nie uważa pan, że to wszystko strata czasu?", "Czy to nie jest po prostu kolejna moda?", "Czy pan naprawdę w to wierzy?",
+                "Czy nie lepiej byłoby nic nie zmieniać?", "Czy to nie za proste, żeby działało?", "Czy to nie jest wymysł dla bogatych?"),
+            listOf("dziękuję", "rozumiem", "dobre pytanie", "ciekawe", "słuszna uwaga", "rozumiem wątpliwość", "wiele osób", "ma pan rację"))
+    )
+    val AUDIENCE_BAD = listOf("nieprawda", "bzdura", "pan nie rozumie", "pani nie rozumie", "nie zna się", "głupie", "to pana problem")
+
+    /** Zdanie w żargonie: tekst, „ciężkie” rdzenie słów, przykład prostej wersji. */
+    class Jargon(val text: String, val stems: List<String>, val plain: String)
+
+    val JARGON = listOf(
+        Jargon("W celu optymalizacji kosztów dokonamy redukcji etatów w obszarze logistyki.",
+            listOf("optymaliz", "dokona", "redukc", "etat", "obszar", "logisty"), "Żeby zaoszczędzić, zwolnimy kilka osób z magazynu."),
+        Jargon("Prosimy o dokonanie płatności w terminie nieprzekraczającym siedmiu dni.",
+            listOf("dokona", "nieprzekracz", "termin"), "Prosimy zapłacić w ciągu tygodnia."),
+        Jargon("Implementacja nowego rozwiązania nastąpi w kolejnym kwartale.",
+            listOf("implement", "nastąp", "kwarta", "rozwiązani"), "Wprowadzimy to za kilka miesięcy."),
+        Jargon("Pacjent zgłasza dolegliwości bólowe w obrębie stawu kolanowego.",
+            listOf("zgłasza", "dolegliw", "bólow", "obręb", "staw", "kolanow"), "Pacjenta boli kolano."),
+        Jargon("Zespół zrealizował działania o charakterze promocyjnym.",
+            listOf("zrealiz", "działani", "charakter", "promocyj"), "Zespół zrobił reklamę."),
+        Jargon("W chwili obecnej nie dysponujemy wolnymi zasobami kadrowymi.",
+            listOf("chwili", "obecn", "dysponuj", "zasob", "kadrow"), "Teraz nie mamy wolnych ludzi."),
+        Jargon("Proszę o przesłanie dokumentacji w formie elektronicznej.",
+            listOf("przesłani", "dokumentac", "form", "elektroniczn"), "Proszę wysłać te papiery mailem."),
+        Jargon("Należy dokonać weryfikacji poprawności wprowadzonych danych.",
+            listOf("dokona", "weryfik", "poprawnoś", "wprowadzon"), "Trzeba sprawdzić, czy dane są dobre."),
+        Jargon("Spotkanie ma na celu wypracowanie wspólnego stanowiska.",
+            listOf("celu", "wypracowan", "stanowisk"), "Spotkamy się, żeby się dogadać."),
+        Jargon("Odnotowano wzrost poziomu niezadowolenia klientów.",
+            listOf("odnotow", "wzrost", "poziom", "niezadowoleni"), "Klienci są coraz bardziej niezadowoleni."),
+        Jargon("Pojazd uległ uszkodzeniu w wyniku kolizji drogowej.",
+            listOf("pojazd", "uległ", "uszkodzeni", "wynik", "kolizj"), "Samochód zepsuł się w wypadku."),
+        Jargon("Realizujemy kompleksowe usługi w zakresie prac remontowych.",
+            listOf("realizuj", "kompleksow", "zakres", "remontow"), "Robimy wszystkie remonty."),
+        Jargon("Uprzejmie informujemy o czasowym wyłączeniu dostaw energii elektrycznej.",
+            listOf("uprzejm", "informuj", "czasow", "wyłączeni", "dostaw", "energi", "elektryczn"), "Na chwilę wyłączą prąd."),
+        Jargon("Zwracamy się z prośbą o niezaśmiecanie terenu przyległego do budynku.",
+            listOf("zwraca", "prośb", "niezaśmiec", "teren", "przyległ"), "Prosimy nie śmiecić koło bloku.")
+    )
+
+    /** Wylosowany materiał zadania z sekcji „Wystąpienia”: [kind] – styl / rodzaj pytania / zdanie, [q] – pytanie z sali. */
+    data class Pub(val kind: Int = 0, val topic: String = "", val q: String = "")
+
+    fun pubPick(t: Task, prev: Pub?): Pub {
+        val topic = SPEECH_TOPICS.filter { it != prev?.topic }.random()
+        return when (t) {
+            Task.OPEN_STYLE -> Pub(OPEN_STYLES.indices.filter { it != prev?.kind }.random(), topic)
+            Task.CLOSE_STYLE -> Pub(CLOSE_STYLES.indices.filter { it != prev?.kind }.random(), topic)
+            Task.AUDIENCE_Q -> {
+                val k = AUDIENCE_TYPES.indices.filter { it != prev?.kind }.random()
+                Pub(k, topic, AUDIENCE_TYPES[k].questions.random())
+            }
+            Task.PLAIN -> Pub(JARGON.indices.filter { it != prev?.kind }.random())
+            else -> Pub(0, topic)
+        }
+    }
+
+    /** Tekst na ekranie zadania. */
+    fun pubPrompt(t: Task, p: Pub): String = when (t) {
+        Task.OPEN_STYLE -> "Temat: ${p.topic}\n\nOtwarcie: „${OPEN_STYLES[p.kind].name}”"
+        Task.CLOSE_STYLE -> "Temat: ${p.topic}\n\nZakończenie: „${CLOSE_STYLES[p.kind].name}”"
+        Task.MAIN_MESSAGE -> "Temat:\n${p.topic}\n\n…a na koniec: „Krótko mówiąc…”"
+        Task.AUDIENCE_Q -> "Mówiłeś o: ${p.topic}\n\n🙋 „${p.q}”"
+        Task.PLAIN -> "„${JARGON[p.kind].text}”\n\nPowiedz to prosto."
+        else -> ""
+    }
+
+    /** Podpowiedź pod zadaniem. */
+    fun pubHint(t: Task, p: Pub): String = when (t) {
+        Task.OPEN_STYLE -> OPEN_STYLES[p.kind].how + " Bez „Dzień dobry, chciałbym powiedzieć…”."
+        Task.CLOSE_STYLE -> CLOSE_STYLES[p.kind].how + " Zapowiedz koniec („Na koniec…”) i skończ w ciągu 45 sekund."
+        Task.MAIN_MESSAGE -> "Mów swobodnie o temacie, a na końcu jedno krótkie zdanie: „Krótko mówiąc, chodzi o to, że…”."
+        Task.AUDIENCE_Q -> "${AUDIENCE_TYPES[p.kind].name}: ${AUDIENCE_TYPES[p.kind].tip}"
+        Task.PLAIN -> "Krótkie słowa, czasowniki zamiast rzeczowników („zapłacić” zamiast „dokonać płatności”), bez urzędowych zwrotów."
+        else -> ""
+    }
+
+    /** Tekst do przeczytania przez lektora. */
+    fun pubRead(t: Task, p: Pub): String = when (t) {
+        Task.AUDIENCE_Q -> p.q
+        Task.PLAIN -> JARGON[p.kind].text + " Powiedz to prosto."
+        else -> pubPrompt(t, p).replace("\n", " ")
+    }
+
+    /** Nagłówek wyniku i historii. */
+    fun pubHeader(t: Task, p: Pub): String = when (t) {
+        Task.OPEN_STYLE -> "${p.topic} | otwarcie: ${OPEN_STYLES[p.kind].name}"
+        Task.CLOSE_STYLE -> "${p.topic} | zakończenie: ${CLOSE_STYLES[p.kind].name}"
+        Task.AUDIENCE_Q -> "${AUDIENCE_TYPES[p.kind].name}: ${p.q}"
+        Task.PLAIN -> JARGON[p.kind].text
+        else -> p.topic
+    }
 }

@@ -29,7 +29,12 @@ class TreningApp : Application() {
         }
         registerActivityLifecycleCallbacks(KeepScreenOn)
         registerActivityLifecycleCallbacks(PlanFlow)
-        SpontaneousHistory.onSaved = { PlanFlow.onSaved(it) }
+        SpontaneousHistory.onSaved = { PlanFlow.onSaved(it); ServerSync.syncAsync(this) }
+        // wysyłanie wyników na serwer (jeśli włączone w Postępach)
+        ServerSync.platform = "Android ${Build.VERSION.RELEASE} – ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
+        ServerSync.appVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""
+        ServerSync.catalog = { SyncCatalog.build() }
+        ServerSync.syncAsync(this)
         // zaimportowane pakiety materiałów (np. z książek użytkownika) – tylko w prywatnym katalogu aplikacji
         runCatching { Materials.init(File(filesDir, "materials")) }
     }

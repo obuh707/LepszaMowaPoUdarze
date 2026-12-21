@@ -40,12 +40,20 @@ object VoiceContent {
             "Dla głosu słabego, cichego, z przydechem. Trzy nagrania „aaa” po ok. 3 s: 1) zwyczajnie, 2) mocno pchając złączone dłonie (albo naciskając dłońmi na siedzisko krzesła), 3) znów bez pchania – zatrzymaj tę samą moc. Nie przy nadciśnieniu ani przy głosie napiętym, „ściśniętym” – w razie wątpliwości zapytaj logopedę.", "voice"),
         SOFT_ONSET("Miękki początek głosu", "🪶",
             "Dla głosu napiętego, twardego. Mów kolejne słowa z krótką przerwą, zaczynając głos miękko – jakby z lekkim westchnieniem „h”. Wargi i język tylko lekko się dotykają, bez zaciskania. Aplikacja sprawdzi, czy głos startuje łagodnie, czy „uderza”.", "voice"),
+        VOWEL_SQUARE("Kwadrat samogłoskowy", "🔲",
+            "Jeden rząd samogłosek na jednym wydechu. Płynnie (legato): samogłoska przechodzi w następną bez przerwy, każda lekko wydłużona. Osobno (staccato): każda krótko, jak kropka. Ta sama głośność i wysokość do końca rzędu.", "voice"),
+        NAME_VOWELS("Przedstaw się samogłoskami", "🪪",
+            "Powiedz swoje imię i nazwisko tylko samogłoskami – każdą lekko wydłużoną, z krótką przerwą między nimi. „Agnieszka” to „a – e – a”, ą czytaj jak o, ę jak e. Usta otwieraj szeroko.", "voice"),
+        CONCENTRATION("Samogłoski na koncentrację", "🎯",
+            "Czytaj samogłoski rząd po rzędzie – głośno, wyraźnie, z otwartymi ustami. Co jakiś czas na ekranie pojawi się pytanie: odpowiedz krótko na głos i wróć do samogłosek tam, gdzie skończyłeś.", "voice"),
         EMOTION("Jedno zdanie – różne emocje", "🎭",
             "Przeczytaj to samo zdanie trzy razy, za każdym razem z inną emocją. Przesadzaj śmiało – to ćwiczenie melodii i głośności.", "melody"),
         GLIDE("Zjeżdżalnia tonu", "🎢",
             "Na „aaaa” przejedź głosem od najniższego do najwyższego tonu i z powrotem w dół.", "melody"),
         PITCH_STEPS("Schody tonu", "🪜",
             "Na jednej samogłosce wejdź po schodach: cztery stopnie w górę i trzy w dół (razem 7 dźwięków). Każdy dźwięk trzymaj równo przez chwilę, między dźwiękami krótka przerwa. Stopnie mają być wyraźne, ale niewielkie – bez wysiłku.", "melody"),
+        EMO_VOWEL("Zgadnij emocję – samogłoska", "😮",
+            "Powiedz jedną samogłoskę tak, żeby było słychać podaną emocję – przesadzaj melodią i długością. Aplikacja spróbuje zgadnąć, jaką emocję usłyszała.", "melody"),
         INTONATION("Pytanie czy stwierdzenie", "❓",
             "Przeczytaj zdanie z właściwą intonacją: pytanie – ton w górę na końcu, stwierdzenie – w dół.", "melody"),
         SINGSONG("Liczenie śpiewnie", "🎵",
@@ -488,4 +496,63 @@ object VoiceContent {
                 "zapytać o przepis i spróbować czegoś nowego. Koło południa stragany pustoszeją, " +
                 "a sprzedawcy pakują skrzynki i odjeżdżają do domów."
         )
+
+    // ------------------------------------------------- samogłoski (na wzór ćwiczeń A. Płusajskiej-Otto)
+
+    /** Kwadrat samogłoskowy – każdy rząd zaczyna się od kolejnej samogłoski. */
+    val VOWEL_ROWS: List<List<String>> = listOf("a", "e", "y", "i", "o", "u").let { v -> v.indices.map { s -> (0 until 6).map { v[(s + it) % 6] } } }
+
+    /** Samogłoski zgłoskotwórcze w imieniu i nazwisku: ą → o, ę → e, ó → u, „i” przed samogłoską tylko zmiękcza. */
+    fun nameVowels(name: String): List<String> {
+        val vow = "aeyiouóąę"
+        val out = ArrayList<String>()
+        for (word in name.lowercase().split(Regex("[^a-ząćęłńóśźż]+")).filter { it.isNotEmpty() }) {
+            word.forEachIndexed { i, ch ->
+                if (ch !in vow) return@forEachIndexed
+                if (ch == 'i' && i + 1 < word.length && word[i + 1] in vow) return@forEachIndexed
+                out += when (ch) { 'ą' -> "o"; 'ę' -> "e"; 'ó' -> "u"; else -> ch.toString() }
+            }
+        }
+        return out
+    }
+
+    /** Siatka do „Samogłosek na koncentrację”: 6 rzędów po 6 losowych samogłosek. */
+    fun concentrationGrid(): List<List<String>> = (0 until 6).map { listOf("a", "e", "y", "i", "o", "u").shuffled() }
+
+    /** Pytanie w trakcie ćwiczenia i rdzenie słów poprawnej odpowiedzi. */
+    class ConcQuestion(val text: String, val answers: List<String>)
+
+    fun concentrationQuestions(): List<ConcQuestion> {
+        val cal = java.util.Calendar.getInstance()
+        val days = listOf("niedziel", "poniedział", "wtor", "środ", "czwart", "piąt", "sobot")
+        val day = days[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+        val season = when (cal.get(java.util.Calendar.MONTH)) { 11, 0, 1 -> "zim"; 2, 3, 4 -> "wiosn"; 5, 6, 7 -> "lat"; else -> "jesie" }
+        return listOf(
+            ConcQuestion("Ile to dwa plus trzy?", listOf("pięć")), ConcQuestion("Ile nóg ma pies?", listOf("czter")),
+            ConcQuestion("Ile dni ma tydzień?", listOf("siedem")), ConcQuestion("Jakiego koloru jest trawa?", listOf("zielon")),
+            ConcQuestion("Jaki dziś dzień tygodnia?", listOf(day)), ConcQuestion("Jaka jest teraz pora roku?", listOf(season)),
+            ConcQuestion("Ile to dziesięć minus cztery?", listOf("sześć")), ConcQuestion("Jak nazywa się stolica Polski?", listOf("warszaw")),
+            ConcQuestion("Ile palców ma jedna ręka?", listOf("pięć")), ConcQuestion("Jakie zwierzę szczeka?", listOf("pies", "psa", "piesek")),
+            ConcQuestion("Ile miesięcy ma rok?", listOf("dwanaście")), ConcQuestion("Jakiego koloru jest śnieg?", listOf("biał"))
+        ).shuffled()
+    }
+    /** Kiedy (s od startu) pojawiają się kolejne pytania. */
+    val CONC_TIMES = listOf(7, 16, 25, 34)
+    const val CONC_SHOW_S = 6
+
+    /** Samogłoska z emocją: samogłoska, emocja, emoji. */
+    class EmoVowel(val vowel: String, val emotion: String, val icon: String)
+    val EMO_VOWELS = listOf(
+        EmoVowel("a", "zrozumienie", "💡"), EmoVowel("e", "zachwyt", "🤩"), EmoVowel("y", "powątpiewanie", "🤨"),
+        EmoVowel("i", "ostrzeżenie", "⚠️"), EmoVowel("o", "zdziwienie", "😮"), EmoVowel("u", "podziw", "👏")
+    )
+    /** Jak zagrać emocję melodią. */
+    val EMO_HOW = mapOf(
+        "zrozumienie" to "spokojnie, ton opada: „aaa… (już wiem)”",
+        "zachwyt" to "wysoko, w górę i w dół, przeciągnięte",
+        "powątpiewanie" to "najpierw w dół, potem w górę – jakbyś pytał „naprawdę?”",
+        "ostrzeżenie" to "krótko, mocno, jak „uwaga!”",
+        "zdziwienie" to "wyraźnie w górę na końcu",
+        "podziw" to "długo, zaczynasz wysoko i powoli opadasz"
+    )
 }

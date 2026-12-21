@@ -32,7 +32,7 @@ object SpeechLlm {
 
     /** Zadania, w których mówi się swobodnie (pełnymi zdaniami) – tylko tu analiza składni i sensu ma sens. */
     val TASKS = setOf(
-        Task.FREE, Task.QUESTION, Task.STORY3, Task.PICTURE, Task.RETELL,
+        Task.FREE, Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN, Task.QUESTION, Task.STORY3, Task.PICTURE, Task.RETELL,
         Task.STRUCTURE, Task.SELL, Task.BREVITY, Task.SUMMARY,
         Task.SPINE, Task.OPENING, Task.SENSES,
         Task.YES_AND, Task.SMALL_TALK, Task.OPEN_QUESTION, Task.CALM_REPLY,
@@ -173,6 +173,20 @@ object SpeechLlm {
             Task.STORY_START -> append("Pierwsze zdanie historii (podane przez aplikację): „${a.header}” – osoba opowiada dalej.\n")
             Task.MORAL -> append("Temat: ${a.header}. Plan: co się wydarzyło → co się zmieniło → wniosek dla słuchacza.\n")
             Task.SIMILAR -> append("Para: ${a.header}. Osoba szuka podobieństw między tymi rzeczami – oceń pomysłowość i sens podobieństw.\n")
+            Task.OPEN_STYLE -> (a.pub ?: SpontaneousContent.Pub()).let { p -> val s = SpontaneousContent.OPEN_STYLES[p.kind]
+                append("Ćwiczenie wystąpień publicznych: OTWARCIE wystąpienia na temat „${p.topic}” w stylu „${s.name}” (${s.how}).\n" +
+                    "Oceń, czy styl otwarcia jest wyraźny, czy przyciąga uwagę od pierwszego zdania i czy nie ma pustego wstępu. W polu task oceń zgodność ze stylem.\n") }
+            Task.CLOSE_STYLE -> (a.pub ?: SpontaneousContent.Pub()).let { p -> val s = SpontaneousContent.CLOSE_STYLES[p.kind]
+                append("Ćwiczenie wystąpień publicznych: ZAKOŃCZENIE wystąpienia na temat „${p.topic}” w stylu „${s.name}” (${s.how}).\n" +
+                    "Oceń, czy zakończenie jest mocne, zwięzłe i zgodne ze stylem. W polu task oceń zgodność ze stylem.\n") }
+            Task.MAIN_MESSAGE -> append("Temat: „${a.pub?.topic ?: a.header}”. Osoba mówi o temacie, a na końcu podaje główny przekaz zdaniem „Krótko mówiąc…”.\n" +
+                "Oceń w polu task, czy to końcowe zdanie trafnie i zwięźle oddaje sedno całej wypowiedzi.\n")
+            Task.AUDIENCE_Q -> (a.pub ?: SpontaneousContent.Pub()).let { p -> val t = SpontaneousContent.AUDIENCE_TYPES[p.kind]
+                append("Ćwiczenie odpowiadania na pytania z sali po wystąpieniu o „${p.topic}”. Pytanie: „${p.q}”. Rodzaj: ${t.name}.\n" +
+                    "Dobra odpowiedź według zasad: ${t.tip}\nW polu task oceń, czy odpowiedź jest zgodna z tymi zasadami.\n") }
+            Task.PLAIN -> (a.pub ?: SpontaneousContent.Pub()).let { p -> val j = SpontaneousContent.JARGON[p.kind]
+                append("Zadanie: powiedzieć prostym językiem to samo co zdanie w żargonie: „${j.text}”. Przykład prostej wersji: „${j.plain}”.\n" +
+                    "W polu task oceń, czy sens został zachowany i czy język jest prosty (krótkie słowa, bez urzędowych zwrotów).\n") }
             Task.FREE -> append((if (a.header.isBlank()) "Temat dowolny – osoba sama wybrała, o czym mówi.\n"
                 else "Temat wybrany przez osobę: „${a.header}”.\n") +
                 "To swobodna, dłuższa wypowiedź (free style). Oceń: czy trzyma się tematu, czy ma początek, rozwinięcie i zakończenie, " +

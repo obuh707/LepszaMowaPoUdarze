@@ -83,6 +83,11 @@ object SpontaneousAnalyzer {
         var llmSlot = false
         /** Wolny temat: często powtarzane słowa (słowo, ile razy). */
         var repeats: List<Pair<String, Int>> = emptyList()
+        /** Sekcja „Wystąpienia”: wylosowany materiał, znalezione zwroty, zdanie podsumowania, użyty żargon. */
+        var pub: SpontaneousContent.Pub? = null
+        var pubHits: List<String> = emptyList()
+        var pubBad: List<String> = emptyList()
+        var summaryWords: List<String> = emptyList()
         /** Czas zapisu w historii – żeby dopisać do tego wpisu wyniki AI. */
         var historyTime: Long? = null
     }
@@ -136,6 +141,54 @@ object SpontaneousAnalyzer {
                     Regex("(?<= )" + Regex.escape(WordMatcher.normalize(mk)) + "(?= )").findAll(joined).count() }
                 a.score = minOf(100.0, a.similarHits * 20.0)
                 a.detail = a.header + " | podobieństwa: ${a.similarHits}"
+            }
+            Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN -> {
+                val p = a.pub ?: SpontaneousContent.Pub()
+                val joined = " " + content.joinToString(" ") + " "
+                fun has(list: List<String>) = list.filter { joined.contains(" " + WordMatcher.normalize(it)) }
+                val m = a.metrics
+                val fluent = (if (m.longPauseCount <= 1) 1.0 else 0.0) * 15 + (if (m.fillerCount <= 3) 1.0 else 0.0) * 10
+                when (a.task) {
+                    Task.OPEN_STYLE -> {
+                        val first6 = content.take(6).joinToString(" ")
+                        a.boring = SpontaneousContent.BORING_OPENERS.filter { (" $first6 ").contains(" $it") }
+                        a.pubHits = has(SpontaneousContent.OPEN_STYLES[p.kind].markers)
+                        a.firstWord = content.take(8).joinToString(" ")
+                        a.score = (if (a.boring.isEmpty()) 45.0 else 10.0) + (if (m.wordCount >= 40) 20.0 else m.wordCount / 2.0) +
+                            (if (a.pubHits.isNotEmpty() || SpontaneousContent.OPEN_STYLES[p.kind].markers.isEmpty()) 15.0 else 0.0) + fluent * 0.8
+                    }
+                    Task.CLOSE_STYLE -> {
+                        a.pubHits = has(SpontaneousContent.CLOSE_STYLES[p.kind].markers)
+                        a.score = (if (a.pubHits.isNotEmpty()) 50.0 else 10.0) + (if (m.durationSec in 15.0..75.0) 25.0 else 10.0) + fluent
+                    }
+                    Task.MAIN_MESSAGE -> {
+                        val i = (0 until content.size - 1).lastOrNull { content[it] == "krótko" && content[it + 1].startsWith("mówi") }
+                        a.krotkoStart = i != null
+                        a.summaryWords = if (i != null) spoken.filter { !SpeechMetrics.isFiller(it) }.let { sp ->
+                            val k = sp.indexOfLast { WordMatcher.normalize(it) == "krótko" }
+                            if (k >= 0) sp.drop(k) else emptyList() } else emptyList()
+                        val n = a.summaryWords.size
+                        a.score = (if (a.krotkoStart) 40.0 else 0.0) + (if (n in 5..25) 35.0 else if (n > 25) 15.0 else 0.0) + fluent
+                    }
+                    Task.AUDIENCE_Q -> {
+                        val type = SpontaneousContent.AUDIENCE_TYPES[p.kind]
+                        a.pubHits = if (p.kind == 0) content.take(3).filter { it in type.good } else has(type.good)
+                        a.pubBad = has(SpontaneousContent.AUDIENCE_BAD)
+                        val lenOk = when (p.kind) { 0 -> m.wordCount in 3..45; 1 -> m.wordCount in 25..180; else -> m.wordCount in 8..120 }
+                        a.score = (if (a.pubHits.isNotEmpty()) 50.0 else 0.0) + (if (lenOk) 25.0 else 5.0) +
+                            (if (a.pubBad.isEmpty()) 25.0 else 0.0)
+                    }
+                    Task.PLAIN -> {
+                        val j = SpontaneousContent.JARGON[p.kind]
+                        a.pubBad = j.stems.filter { st -> content.any { it.startsWith(st) } }
+                        val origLen = j.text.split(" ").size
+                        a.score = (100.0 * (1 - a.pubBad.size.toDouble() / j.stems.size) * 0.7 +
+                            (if (m.wordCount in 2..origLen + 2) 30.0 else 10.0)).coerceIn(0.0, 100.0)
+                        a.example = j.plain
+                    }
+                    else -> {}
+                }
+                a.detail = SpontaneousContent.pubHeader(a.task, p)
             }
             Task.FREE -> {
                 val m = a.metrics
@@ -539,6 +592,62 @@ object SpontaneousAnalyzer {
                 text(if (a.similarHits >= 3) "Świetnie – skojarzenia płyną. Takie „mosty” między tematami przydają się, gdy w rozmowie trzeba szybko coś dopowiedzieć."
                     else "Spróbuj zaczynać zdania od „Oba…”, „Tak samo jak…”, „Też…” – łatwiej wtedy znaleźć kolejne podobieństwa.", 17f)
                 text("Aplikacja liczy zwroty podobieństwa (oba, też, tak samo, podobnie…), a nie sprawdza ich sensu.", 14f, Tone.SECONDARY, top = 4)
+            }
+            Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN -> {
+                val p = a.pub ?: SpontaneousContent.Pub()
+                text(SpontaneousContent.pubPrompt(a.task, p).replace("\n\n", "\n"), 17f, Tone.SECONDARY)
+                when (a.task) {
+                    Task.OPEN_STYLE -> {
+                        val st = SpontaneousContent.OPEN_STYLES[p.kind]
+                        text(if (a.boring.isEmpty()) "✅ Bez nudnego wstępu – od razu do rzeczy" else "➖ Pierwsze słowa poszły na wstęp: ${a.boring.joinToString(", ") { "„$it”" }}",
+                            21f, if (a.boring.isEmpty()) Tone.GOOD else Tone.WARN, bold = true, top = 12)
+                        if (st.markers.isNotEmpty()) text(if (a.pubHits.isNotEmpty()) "✅ Słychać styl „${st.name}”: ${a.pubHits.joinToString(", ")}"
+                            else "➖ Nie słychać typowych zwrotów stylu „${st.name}”. ${st.how}", 18f, if (a.pubHits.isNotEmpty()) Tone.GOOD else Tone.WARN)
+                        text("Twój początek: „${a.firstWord}…”", 16f, Tone.SECONDARY)
+                    }
+                    Task.CLOSE_STYLE -> {
+                        val st = SpontaneousContent.CLOSE_STYLES[p.kind]
+                        text(if (a.pubHits.isNotEmpty()) "✅ Zakończenie w stylu „${st.name}”" else "➖ Nie słychać stylu „${st.name}”",
+                            21f, if (a.pubHits.isNotEmpty()) Tone.GOOD else Tone.WARN, bold = true, top = 12)
+                        text(if (a.pubHits.isNotEmpty()) "Padło: ${a.pubHits.joinToString(", ") { "„$it”" }}." else st.how, 18f)
+                        text(if (m.durationSec <= 75) "✅ Zwięźle – zakończenie nie ciągnie się w nieskończoność."
+                            else "➖ Zakończenie trwało ponad minutę. Po „Na koniec…” masz ok. 45 sekund.", 18f,
+                            if (m.durationSec <= 75) Tone.GOOD else Tone.WARN)
+                    }
+                    Task.MAIN_MESSAGE -> {
+                        val n = a.summaryWords.size
+                        text(if (a.krotkoStart) "✅ Jest podsumowanie „Krótko mówiąc…”" else "➖ Zabrakło zdania „Krótko mówiąc…” na końcu",
+                            21f, if (a.krotkoStart) Tone.GOOD else Tone.WARN, bold = true, top = 12)
+                        if (a.krotkoStart) {
+                            text("„${a.summaryWords.joinToString(" ")}”", 18f)
+                            text(when { n in 5..25 -> "✅ Sedno w $n słowach – da się je zapamiętać."
+                                n > 25 -> "➖ Podsumowanie ma $n słów. Główny przekaz powinien zmieścić się w jednym krótkim zdaniu."
+                                else -> "➖ Podsumowanie urwało się po $n słowach – dokończ myśl." }, 18f, if (n in 5..25) Tone.GOOD else Tone.WARN)
+                        } else text("Główny przekaz to jedno zdanie, które słuchacz ma wynieść z wystąpienia. Powiedz je na końcu wprost.", 18f)
+                    }
+                    Task.AUDIENCE_Q -> {
+                        val type = SpontaneousContent.AUDIENCE_TYPES[p.kind]
+                        val ok = a.pubHits.isNotEmpty()
+                        text(when (p.kind) {
+                            0 -> if (ok) "✅ Od razu konkretna odpowiedź („${a.pubHits.first()}”)" else "➖ Odpowiedź nie zaczęła się od „tak” albo „nie”"
+                            1 -> if (ok) "✅ Odpowiedź uporządkowana: ${a.pubHits.joinToString(", ") { "„$it”" }}" else "➖ Brak wyraźnych punktów („po pierwsze…, po drugie…”)"
+                            2 -> if (ok) "✅ Uczciwie: ${a.pubHits.joinToString(", ") { "„$it”" }}" else "➖ Nie padło „nie wiem, sprawdzę” – czy to nie było zgadywanie?"
+                            else -> if (ok) "✅ Spokojnie i z klasą: ${a.pubHits.joinToString(", ") { "„$it”" }}" else "➖ Zabrakło podziękowania albo „rozumiem” na początek"
+                        }, 21f, if (ok) Tone.GOOD else Tone.WARN, bold = true, top = 12)
+                        if (a.pubBad.isNotEmpty()) text("➖ Zabrzmiało obronnie: ${a.pubBad.joinToString(", ") { "„$it”" }}. Spokój przekonuje bardziej niż kontra.", 18f, Tone.WARN)
+                        text("Rada: ${type.tip}", 16f, Tone.SECONDARY, top = 4)
+                    }
+                    Task.PLAIN -> {
+                        val j = SpontaneousContent.JARGON[p.kind]
+                        val ok = a.pubBad.isEmpty()
+                        text(if (ok) "✅ Bez urzędowych słów" else "➖ Zostały słowa z żargonu: ${a.pubBad.joinToString(", ")}…",
+                            21f, if (ok) Tone.GOOD else Tone.WARN, bold = true, top = 12)
+                        text("Twoja wersja: ${m.wordCount} słów (oryginał: ${j.text.split(" ").size}).", 18f,
+                            if (m.wordCount <= j.text.split(" ").size + 2) Tone.GOOD else Tone.WARN)
+                        text("Na przykład: „${j.plain}”", 18f, top = 4)
+                    }
+                    else -> {}
+                }
             }
             Task.FREE -> {
                 text(if (a.header.isBlank()) "Temat dowolny" else "Temat: ${a.header}", 17f, Tone.SECONDARY)

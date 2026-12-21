@@ -53,6 +53,15 @@ class ProgressScreen(private val win: MainWindow, private val initial: String? =
             "carry" to ("Zysk bez pchania" to "dB"), "soft" to ("Miękkie starty" to "%"), "hard" to ("Twarde starty" to ""),
             "items" to ("Pozycji" to "")
         ) + CheckupScreen.METRICS.associate { it.key to (it.label to it.unit) }
+
+        /** Nazwy ćwiczeń i miar dla serwera wyników (ServerSync). */
+        fun catalogJson(): org.json.JSONObject {
+            val ex = org.json.JSONObject()
+            for ((k, t) in TITLES) ex.put(k, org.json.JSONObject().put("title", t))
+            val ms = org.json.JSONObject()
+            for ((k, v) in LABELS) ms.put(k, org.json.JSONObject().put("label", v.first).put("unit", v.second))
+            return org.json.JSONObject().put("exercises", ex).put("metrics", ms)
+        }
     }
 
     private val hist = SpontaneousHistory.load(App)

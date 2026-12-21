@@ -144,6 +144,14 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
     private var series = VoiceContent.SERIES_LIST.first()
     private var halfIdx = 0
     private var softIdx = 0
+    // --- samogłoski: kwadrat, imię, koncentracja, emocja ---
+    private var squareRowIdx = 0
+    private var squareLegato = true
+    private var myName = ""
+    private var concGrid = VoiceContent.concentrationGrid()
+    private var concQs = VoiceContent.concentrationQuestions()
+    private val concShown = ArrayList<VoiceContent.ConcQuestion>()
+    private var emoV = VoiceContent.EMO_VOWELS.random()
     private var pushIdx = 0
     private val pushTakes = ArrayList<ShortArray>()
 
@@ -195,6 +203,7 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
         clearSpeechOn = prefs.getBoolean("clearSpeech", false)
         series = VoiceContent.series(prefs.getString("series", "days") ?: "days")
         halfIdx = prefs.getInt("halfIdx", 0).coerceIn(0, VoiceContent.HALF_BREATH_PHRASES.size - 1)
+        myName = prefs.getString("myName", "") ?: ""
 
         buildMenu()
         mainButton.setOnClickListener { onMain() }
@@ -260,7 +269,7 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
 
     private fun needsModel(e: Exercise) =
         e in setOf(Exercise.COUNT, Exercise.RHYTHM, Exercise.SCENE, Exercise.LONG_READ, Exercise.BREATH_WORDS, Exercise.GROWING,
-            Exercise.WALK, Exercise.PACING, Exercise.FATIGUE, Exercise.SERIES, Exercise.HALF_BREATH)
+            Exercise.WALK, Exercise.PACING, Exercise.FATIGUE, Exercise.SERIES, Exercise.HALF_BREATH, Exercise.CONCENTRATION)
 
     private fun open(e: Exercise) {
         if (e == Exercise.TWISTERS) {
@@ -271,10 +280,26 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
                 .putExtra(MainActivity.EXTRA_HISTORY_KEY, "TWISTERS"))
             return
         }
-        val go = { ex = e; newContent(); showExercise() }
+        val go = { ex = e; newContent(); showExercise(); if (e == Exercise.NAME_VOWELS && myName.isBlank()) askName() }
         if (e == Exercise.PUSH || e == Exercise.SOFT_ONSET) { VoiceType.check(this, e, go); return }
         if (needsModel(e)) ModelGate.ensure(this, { s -> menuInfo.text = s.ifEmpty { getString(R.string.voice_info) } }, go)
         else go()
+    }
+
+    /** „Przedstaw się samogłoskami” – imię i nazwisko zapisywane w ustawieniach. */
+    private fun askName() {
+        val edit = android.widget.EditText(this).apply { setText(myName); hint = "np. Agnieszka Nowak"; textSize = 18f; setSingleLine() }
+        val box = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(edit) }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Twoje imię i nazwisko")
+            .setView(box)
+            .setPositiveButton("OK") { _, _ ->
+                myName = edit.text.toString().trim()
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("myName", myName).apply()
+                showExercise()
+            }
+            .setNegativeButton("Anuluj", null)
+            .show()
     }
 
     private fun showMenu() {
@@ -321,6 +346,9 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.SCENE -> scene = VoiceContent.SCENES.filter { it != scene }.random()
             Exercise.HALF_BREATH -> if (state == State.RESULT) setHalf(halfIdx + 1)
             Exercise.SOFT_ONSET -> if (state == State.RESULT) softIdx = (softIdx + 1) % VoiceContent.SOFT_ONSET_SETS.size
+            Exercise.VOWEL_SQUARE -> if (state == State.RESULT) squareRowIdx = (squareRowIdx + 1) % VoiceContent.VOWEL_ROWS.size
+            Exercise.CONCENTRATION -> { concGrid = VoiceContent.concentrationGrid(); concQs = VoiceContent.concentrationQuestions() }
+            Exercise.EMO_VOWEL -> emoV = VoiceContent.EMO_VOWELS.filter { it != emoV }.random()
             Exercise.PUSH -> { pushIdx = 0; pushTakes.clear() }
             Exercise.MEANING -> meaning = VoiceContent.MEANING_PAIRS.filter { it != meaning }.random()
             Exercise.GROWING -> growing = VoiceContent.GROWING_SENTENCES.filter { it != growing }.random()
@@ -410,6 +438,15 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             }
             Exercise.SOFT_ONSET -> VoiceContent.SOFT_ONSET_SETS.forEachIndexed { i, set ->
                 options.addView(chip(set.take(2).joinToString(", ") + "…", i == softIdx) { softIdx = i; showExercise() })
+            }
+            Exercise.VOWEL_SQUARE -> {
+                options.addView(chip("płynnie (legato)", squareLegato) { squareLegato = true; showExercise() })
+                options.addView(chip("osobno (staccato)", !squareLegato) { squareLegato = false; showExercise() })
+                options.addView(chip("Rząd ${squareRowIdx + 1} z 6 ▶", true) { squareRowIdx = (squareRowIdx + 1) % 6; showExercise() })
+            }
+            Exercise.NAME_VOWELS -> options.addView(chip("✏️ " + myName.ifBlank { "Wpisz imię" }, true) { askName() })
+            Exercise.EMO_VOWEL -> VoiceContent.EMO_VOWELS.forEach { v ->
+                options.addView(chip("${v.icon} ${v.emotion}", v == emoV) { emoV = v; showExercise() })
             }
             Exercise.ZONE -> {
                 options.addView(chip("− ciszej", false) { setZone(zoneTarget - 2) })
@@ -621,6 +658,16 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.FATIGUE -> "1, 2, 3 … 50"
             Exercise.MELODIC -> melodicPrompt(-1)
             Exercise.PACING -> { prompt.textSize = 24f; pacingSentence }
+            Exercise.VOWEL_SQUARE -> { prompt.textSize = 34f
+                VoiceContent.VOWEL_ROWS[squareRowIdx].joinToString(if (squareLegato) " – " else "  ·  ") +
+                    if (squareLegato) "\n\njednym ciągiem" else "\n\nkażda krótko, osobno" }
+            Exercise.NAME_VOWELS -> {
+                val v = VoiceContent.nameVowels(myName)
+                if (v.isEmpty()) { prompt.textSize = 22f; "Wpisz swoje imię i nazwisko (✏️)" }
+                else { prompt.textSize = 30f; "$myName\n\n" + v.joinToString(" – ") }
+            }
+            Exercise.CONCENTRATION -> { prompt.textSize = 26f; concGrid.joinToString("\n") { it.joinToString("   ") } }
+            Exercise.EMO_VOWEL -> { prompt.textSize = 40f; "${emoV.vowel}\n${emoV.icon} ${emoV.emotion}" }
         }
         if (ex in setOf(Exercise.ZONE, Exercise.LONG_READ, Exercise.NOISE, Exercise.SERIES)) fitPrompt()
         val best = bestText()
@@ -635,6 +682,10 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             ex == Exercise.LONG_READ && breathMarksOn -> "Czytaj grupę do „/” jednym ciągiem, przy „/” krótka pauza i oddech."
             ex == Exercise.HALF_BREATH -> "Po naciśnięciu Start poprowadzę pełny oddech, potem pół wdechu i zdanie."
             ex == Exercise.SOFT_ONSET -> "Słowo – przerwa – słowo… Pomyśl ciche „h” przed każdym słowem."
+            ex == Exercise.VOWEL_SQUARE -> if (squareLegato) "Wdech i cały rząd na jednym wydechu – każda samogłoska lekko wydłużona." else "Wdech i sześć krótkich samogłosek z przerwą."
+            ex == Exercise.NAME_VOWELS -> "Każdą samogłoskę wydłuż, między nimi krótka przerwa."
+            ex == Exercise.CONCENTRATION -> "Czytaj rzędami. Gdy na dole pojawi się pytanie – odpowiedz i wróć do samogłosek."
+            ex == Exercise.EMO_VOWEL -> "Jak: ${VoiceContent.EMO_HOW[emoV.emotion]}."
             else -> "Naciśnij przycisk, gdy będziesz gotowy."
         }, R.color.text_secondary)
         state = State.READY
@@ -803,6 +854,8 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.SERIES -> speak(series.items.joinToString(", "), UTT_SAMPLE, 0.8f)
             Exercise.HALF_BREATH -> speak(VoiceContent.HALF_BREATH_PHRASES[halfIdx], UTT_SAMPLE, 0.85f)
             Exercise.SOFT_ONSET -> speak(VoiceContent.SOFT_ONSET_SETS[softIdx].joinToString(". "), UTT_SAMPLE, 0.6f)
+            Exercise.VOWEL_SQUARE -> speak(VoiceContent.VOWEL_ROWS[squareRowIdx].joinToString(if (squareLegato) ", " else ". "), UTT_SAMPLE, 0.6f)
+            Exercise.NAME_VOWELS -> speak(VoiceContent.nameVowels(myName).joinToString(". "), UTT_SAMPLE, 0.6f)
             Exercise.WALK -> speak(walkTopic, UTT_SAMPLE)
             Exercise.SCENE -> if (state == State.SCENE && turn < scene.lines.size) speak(scene.lines[turn].first, UTT_SAMPLE)
                 else speak(ex.instruction, UTT_SAMPLE)
@@ -946,12 +999,17 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.HALF_BREATH -> Triple(1_200, 20_000, false)
             Exercise.PUSH -> Triple(700, 15_000, false)
             Exercise.SOFT_ONSET -> Triple(2_500, 40_000, false)
+            Exercise.VOWEL_SQUARE -> if (squareLegato) Triple(1_200, 40_000, true) else Triple(2_000, 25_000, false)
+            Exercise.NAME_VOWELS -> Triple(2_000, 30_000, false)
+            Exercise.CONCENTRATION -> Triple(6_000, 90_000, false)
+            Exercise.EMO_VOWEL -> Triple(900, 8_000, true)
             else -> Triple(1_500, 30_000, false)
         }
         // ćwiczenia z długim, równym dźwiękiem lub szumem oddechu – bez tłumienia szumów telefonu
         val raw = ex in setOf(Exercise.EXHALE, Exercise.PUFFS, Exercise.VOWEL, Exercise.GLIDE, Exercise.TREMOR, Exercise.NOISE,
-            Exercise.PUSH, Exercise.SOFT_ONSET)
+            Exercise.PUSH, Exercise.SOFT_ONSET, Exercise.VOWEL_SQUARE, Exercise.NAME_VOWELS, Exercise.EMO_VOWEL)
         liveDb.clear()
+        concShown.clear()
         noiseFloorDb = null
         val frameHook: ((Double) -> Unit)? = if (ex == Exercise.NOISE) { db -> onNoiseFrame(db) } else null
         val noSpeech = if (ex == Exercise.NOISE || ex == Exercise.WALK) 30_000 else 10_000
@@ -990,6 +1048,10 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.HALF_BREATH -> "🎤 Pół wdechu – i mów zdanie…"
             Exercise.PUSH -> "🎤 „aaa” ok. 3 s – ${VoiceContent.PUSH_TAKES[pushIdx].second}…"
             Exercise.SOFT_ONSET -> "🎤 Słowo – przerwa – słowo… miękko, jak z cichym „h”"
+            Exercise.VOWEL_SQUARE -> if (squareLegato) "🎤 Cały rząd jednym ciągiem…" else "🎤 Sześć krótkich samogłosek…"
+            Exercise.NAME_VOWELS -> "🎤 ${VoiceContent.nameVowels(myName).joinToString(" – ")}…"
+            Exercise.CONCENTRATION -> "🎤 Czytaj samogłoski rzędami…"
+            Exercise.EMO_VOWEL -> "🎤 „${emoV.vowel}” – ${emoV.emotion}…"
             else -> "🎤 Mów…"
         }, R.color.accent)
         tick()
@@ -1019,6 +1081,16 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
             Exercise.WALK -> {
                 val s = ((System.currentTimeMillis() - recordStart) / 1000).toInt()
                 bigNumber.text = "${(VoiceContent.WALK_MS / 1000 - s).coerceAtLeast(0)} s"
+            }
+            Exercise.CONCENTRATION -> {
+                val s = ((System.currentTimeMillis() - recordStart) / 1000).toInt()
+                bigNumber.text = "%d:%02d".format(s / 60, s % 60)
+                val k = VoiceContent.CONC_TIMES.indexOfFirst { s >= it && s < it + VoiceContent.CONC_SHOW_S }
+                if (k >= 0 && k < concQs.size) {
+                    val q = concQs[k]
+                    if (q !in concShown) concShown.add(q)
+                    setStatus("🙋 ${q.text}", R.color.accent)
+                } else setStatus("🎤 Czytaj samogłoski dalej…", R.color.accent)
             }
             Exercise.ZONE, Exercise.LONG_READ, Exercise.SCENE, Exercise.NOISE, Exercise.FATIGUE -> {
                 val s = ((System.currentTimeMillis() - recordStart) / 1000).toInt()
@@ -1121,6 +1193,11 @@ class VoiceExercisesActivity : AppCompatActivity(), TextToSpeech.OnInitListener 
         ctx.halfPhrase = VoiceContent.HALF_BREATH_PHRASES[halfIdx]
         ctx.pushTakes = ArrayList(pushTakes)
         ctx.softWords = VoiceContent.SOFT_ONSET_SETS[softIdx]
+        ctx.squareRow = VoiceContent.VOWEL_ROWS[squareRowIdx]
+        ctx.squareLegato = squareLegato
+        ctx.nameVowels = VoiceContent.nameVowels(myName)
+        ctx.concAsked = concShown.toList()
+        ctx.emoVowel = emoV
         if (e == Exercise.PUSH) { pushIdx = 0; pushTakes.clear() }
         if (e == Exercise.WALK) { walkPhase = 0; walkTakes.clear(); walkMotion.clear() }
         worker.execute {

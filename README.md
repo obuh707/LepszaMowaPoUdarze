@@ -11,6 +11,7 @@ apraksją mowy i dyzartrią po udarze (opis w [android/README.md](android/README
 |---|---|
 | `android/` | aplikacja na telefon (Kotlin, Android 10+) – szczegóły w [android/README.md](android/README.md) |
 | `desktop/` | wersja na Windows 10/11 – szczegóły w [desktop/README.md](desktop/README.md) |
+| `server/` | serwer wyników dla Windows – zbiera wyniki z wielu urządzeń i pokazuje je w przeglądarce – [server/README.md](server/README.md) |
 
 ## Jak wygląda aplikacja
 
@@ -111,7 +112,9 @@ Po każdej zmianie GitHub sam buduje aplikację. Gotowe pliki są w zakładce
 
 - `LepszaMowa-android.apk` – telefon (Android 10+),
 - `LepszaMowa-windows.msi` – instalator dla Windows,
-- `LepszaMowa-windows.zip` – Windows bez instalacji (rozpakuj, uruchom `LepszaMowa.exe`).
+- `LepszaMowa-windows.zip` – Windows bez instalacji (rozpakuj, uruchom `LepszaMowa.exe`),
+- `LepszaMowaSerwer-windows.zip` – serwer zbierający wyniki z wielu telefonów i komputerów i pokazujący je
+  w przeglądarce (rozpakuj, uruchom `LepszaMowaSerwer.exe`) – szczegóły w [server/README.md](server/README.md).
 
 Aplikacja na Androida jest podpisana stałym kluczem (`android/keystore/debug.jks`), więc kolejne wersje
 instalują się jedna na drugiej bez utraty historii ćwiczeń.

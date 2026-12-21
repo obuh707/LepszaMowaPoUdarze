@@ -31,6 +31,14 @@ fun main(args: Array<String>) {
     UIManager.put("defaultFont", Fonts.plain(16))
     // zaimportowane pakiety materiałów (np. z książek użytkownika) – w danych programu, nie w instalacji
     runCatching { Materials.init(java.io.File(App.filesDir, "materials")) }
+    if (args.firstOrNull() != "--screenshots") {
+        // wysyłanie wyników na serwer (jeśli włączone przyciskiem „Wysyłanie na serwer”)
+        pl.treningwymowy.app.ServerSync.platform = System.getProperty("os.name") + runCatching { " – " + java.net.InetAddress.getLocalHost().hostName }.getOrDefault("")
+        pl.treningwymowy.app.ServerSync.appVersion = App.VERSION
+        pl.treningwymowy.app.ServerSync.catalog = { ProgressScreen.catalogJson() }
+        SpontaneousHistory.onSaved = { pl.treningwymowy.app.ServerSync.syncAsync(App) }
+        pl.treningwymowy.app.ServerSync.syncAsync(App)
+    }
     if (args.firstOrNull() == "--screenshots") {
         Screenshots.run(java.io.File(args.getOrElse(1) { "zrzuty" }), args.getOrNull(2)?.let { java.io.File(it) })
         return
@@ -89,6 +97,10 @@ class HomeScreen(private val win: MainWindow) : JPanel(BorderLayout()) {
         addActionListener { VoiceDialog.show(this) { refresh() } }
     }
 
+    private val syncBtn = RoundButton("Wysyłanie na serwer").apply {
+        addActionListener { SyncDialogDesktop.show(this) }
+    }
+
     private val greeting = JLabel().apply { font = Fonts.bold(30); foreground = Palette.text }
     private val week = wrapLabel("", 16, Palette.textSecondary)
     private val status = wrapLabel("", 15, Palette.warn, width = 760)
@@ -114,7 +126,7 @@ class HomeScreen(private val win: MainWindow) : JPanel(BorderLayout()) {
         }
         col.add(grid)
         col.add(gap(14))
-        col.add(row(voiceBtn))
+        col.add(row(voiceBtn, syncBtn))
         col.add(gap(8))
         col.add(status)
         col.add(gap(10))

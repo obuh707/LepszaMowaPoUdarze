@@ -68,9 +68,28 @@ jobs:
           name: windows
           path: out/*
 
+  serwer:
+    name: Serwer wyników (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Zbuduj serwer
+        working-directory: server
+        run: .\gradlew.bat --no-daemon test windowsApp
+      - name: Spakuj do ZIP
+        run: Compress-Archive -Path server\build\windows\LepszaMowaSerwer -DestinationPath LepszaMowaSerwer-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serwer
+          path: LepszaMowaSerwer-windows.zip
+
   release:
     name: Wydanie („najnowsza” albo wersja z tagu v…)
-    needs: [android, windows]
+    needs: [android, windows, serwer]
     # wydanie z gałęzi main („najnowsza” + przy nowej wersji stałe „Lepsza Mowa X”) albo z tagu v…;
     # pull requesty są tylko budowane (pliki w zakładce Actions → Artifacts)
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
@@ -92,7 +111,8 @@ jobs:
 
           - **LepszaMowa-android.apk** – aplikacja na telefon (Android 10+)
           - **LepszaMowa-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
-          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe"
+          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe
+          - **LepszaMowaSerwer-windows.zip** – serwer zbierający wyniki z wielu telefonów i komputerów: rozpakuj i uruchom LepszaMowaSerwer.exe"
             exit 0
           fi
           # nowa wersja (versionName z Androida) → osobne, stałe wydanie „Lepsza Mowa X” z tagiem vX
@@ -104,7 +124,8 @@ jobs:
 
           - **LepszaMowa-android.apk** – aplikacja na telefon (Android 10+)
           - **LepszaMowa-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
-          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe"
+          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe
+          - **LepszaMowaSerwer-windows.zip** – serwer zbierający wyniki z wielu telefonów i komputerów: rozpakuj i uruchom LepszaMowaSerwer.exe"
           fi
           gh release delete najnowsza --repo "$REPO" --cleanup-tag -y || true
           gh release create najnowsza out/*/* --repo "$REPO" --target "$GITHUB_SHA" \
@@ -113,4 +134,5 @@ jobs:
 
           - **LepszaMowa-android.apk** – aplikacja na telefon (Android 10+)
           - **LepszaMowa-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
-          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe"
+          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe
+          - **LepszaMowaSerwer-windows.zip** – serwer zbierający wyniki z wielu telefonów i komputerów: rozpakuj i uruchom LepszaMowaSerwer.exe"

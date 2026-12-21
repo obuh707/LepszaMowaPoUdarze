@@ -43,6 +43,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
     private val body = JPanel(BorderLayout()).apply { background = Palette.bg }
     private var task = Task.QUESTION
     private var freeTopic = ""
+    private var pub: SpontaneousContent.Pub? = null
 
     /** Wolny temat: użytkownik wpisuje własny temat (puste – dowolny). null – anulowano. */
     private fun askFreeTopic(): String? =
@@ -318,6 +319,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
             Task.MORAL -> { moralTopic = SpontaneousContent.MORAL_TOPICS.filter { it != moralTopic }.random(); steps = SpontaneousContent.MORAL_STEPS }
             Task.SIMILAR -> similarPair = SpontaneousContent.SIMILAR_PAIRS.filter { it != similarPair }.random()
             Task.FREE -> {}
+            Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN -> pub = SpontaneousContent.pubPick(task, pub)
             Task.FLOW -> {}
             Task.EXPLAIN -> explainTopic = SpontaneousContent.EXPLAIN_TOPICS.filter { it != explainTopic }.random()
             Task.COMPLIMENT -> compliment = SpontaneousContent.COMPLIMENTS.filter { it != compliment }.random()
@@ -434,6 +436,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
             Task.WORD_INJECT -> injectHtml()
             Task.STORY_START -> html("„$storyStart”")
             Task.SIMILAR -> html("Co łączy:\n$similarPair?")
+            Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN -> html(SpontaneousContent.pubPrompt(task, pub ?: SpontaneousContent.pubPick(task, null).also { pub = it }))
             Task.FREE -> html(if (freeTopic.isBlank()) "Temat dowolny\n– opowiadaj, o czym chcesz" else "Temat:\n$freeTopic")
             Task.FLOW -> html("Rozejrzyj się i mów:\nco widzisz, słyszysz, czujesz, myślisz…")
             Task.EXPLAIN -> html(explainTopic)
@@ -573,6 +576,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
             Task.BREATH -> "Naciśnij przycisk, weź spokojny wdech nosem (1–2 sekundy) i dopiero wtedy zacznij mówić."
             Task.WORD_INJECT -> "Zacznij opowiadać. Co ${SpontaneousContent.INJECT_EVERY_S} s pojawi się nowe słowo do wplecenia."
             Task.SIMILAR -> "Zaczynaj od „Oba…”, „Tak samo jak…”, „Też…” – im więcej podobieństw, tym lepiej."
+            Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN -> SpontaneousContent.pubHint(task, pub ?: SpontaneousContent.Pub())
             Task.FREE -> "Zacznij od tematu, potem rozwinięcie i krótkie zakończenie. Możesz mówić do 5 minut – „Skończyłem” kończy nagranie."
             Task.FLOW -> "Mów bez zatrzymywania przez ok. minutę. Gdy brakuje słów – opisz to, co masz najbliżej."
             Task.EXPLAIN -> "Najpierw jedno zdanie, o co chodzi. Potem kroki: „najpierw…, potem…, na koniec…”."
@@ -592,7 +596,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
     /** Lektor: czyta polecenie (zawsze – przy zadaniach „ze słuchu”, w pozostałych tylko po naciśnięciu „Posłuchaj”). */
     private fun readTask(force: Boolean) {
         val always = task in setOf(Task.RETELL, Task.SUMMARY, Task.YES_AND, Task.SMALL_TALK, Task.CALM_REPLY, Task.SPAN, Task.AUTOMATIC,
-            Task.RALLY, Task.PARAPHRASE, Task.BREATH, Task.COMPLIMENT, Task.NAME)
+            Task.RALLY, Task.PARAPHRASE, Task.BREATH, Task.COMPLIMENT, Task.NAME, Task.AUDIENCE_Q)
         if (!force && !always) return
         if (!Tts.available) {
             if (task == Task.RETELL || task == Task.SUMMARY) { textVisible = true; showPrompt() }
@@ -626,6 +630,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
             Task.STORY_START -> storyStart
             Task.MORAL -> "Opowiedz historię z morałem. Temat: $moralTopic"
             Task.SIMILAR -> "Co łączy $similarPair?"
+            Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN -> SpontaneousContent.pubRead(task, pub ?: SpontaneousContent.Pub())
             Task.FREE -> if (freeTopic.isBlank()) "Opowiedz o czym chcesz." else "Opowiedz o tym: $freeTopic"
             Task.FLOW -> "Mów o tym, co widzisz i myślisz, bez zatrzymywania."
             Task.EXPLAIN -> explainTopic
@@ -670,7 +675,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
         userStopped = false
         val rec = Recorder(
             endSilenceMs = when { timed -> CATEGORY_MS + 1000; isWrong -> SpontaneousContent.WRONG_NAME_MS + 1000; task == Task.FREE -> FREE_SILENCE_MS; else -> THINK_SILENCE_MS },
-            maxMs = when { timed -> CATEGORY_MS; isWrong -> SpontaneousContent.WRONG_NAME_MS; task == Task.OPENING -> OPENING_MS; task == Task.FREE -> FREE_MAX_MS; else -> MAX_MS },
+            maxMs = when { timed -> CATEGORY_MS; isWrong -> SpontaneousContent.WRONG_NAME_MS; task == Task.OPENING -> OPENING_MS; task == Task.FREE -> FREE_MAX_MS; task == Task.MAIN_MESSAGE -> 180_000; else -> MAX_MS },
             noSpeechMs = 10_000,
             onFrame = { db, _ -> vad?.feed(db); App.ui { if (my == token) meter.setLevel(db) } },
             onDone = { r -> App.ui { if (my == token) onRecorded(r) } })
@@ -740,6 +745,7 @@ class SpontaneousScreen(private val win: MainWindow) : JPanel(BorderLayout()), S
             Task.SIMILAR -> ctx.header = similarPair
             Task.EXPLAIN -> ctx.header = explainTopic
             Task.FREE -> ctx.header = freeTopic
+            Task.OPEN_STYLE, Task.CLOSE_STYLE, Task.MAIN_MESSAGE, Task.AUDIENCE_Q, Task.PLAIN -> { ctx.pub = pub; ctx.header = SpontaneousContent.pubHeader(task, pub ?: SpontaneousContent.Pub()) }
             Task.COMPLIMENT -> ctx.header = compliment
             Task.PRAISE -> ctx.header = praiseSit
             Task.NAME -> { ctx.header = nameIntro.second; ctx.name = nameIntro.first }

@@ -54,6 +54,10 @@ class ScreenshotsTest {
             val pack = inst.context.assets.open("przyklad-pakietu.json").bufferedReader().readText()
             Materials.import(pack)
         }
+        // pierwsze uruchomienie aplikacji bywa puste (ładowanie) – zrzut próbny i jego usunięcie
+        Thread.sleep(5000)
+        shot("_rozgrzewka", of<MainActivity>(), waitMs = 8000)
+        sh("rm -f /sdcard/Download/zrzuty/_rozgrzewka.png")
         shot("tel-01-start", of<MainActivity>())
         shot("tel-02-plan-dnia", of<DailyPlanActivity>())
         shot("tel-03-zdania", of<MainActivity>()

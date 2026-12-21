@@ -41,7 +41,8 @@ puste lub brakujące pomija się.
   "melodicPhrases": ["krótki zwrot"],
   "series": [ { "title": "Nazwa szeregu", "items": ["jeden", "dwa", "trzy"] } ],
   "halfBreath": ["Krótkie zdanie na pół wdechu."],
-  "softOnset": [ ["Ala", "Ewa", "okno"] ]
+  "softOnset": [ ["Ala", "Ewa", "okno"] ],
+  "questions": ["Jakie miejsce najbardziej chciałbyś odwiedzić?"]
 }
 ```
 
@@ -56,6 +57,7 @@ puste lub brakujące pomija się.
 | `series` | Szeregi na oddechu | co najmniej 2 pozycje |
 | `halfBreath` | Pół wdechu i zdanie | |
 | `softOnset` | Miękki początek głosu | grupy słów zaczynających się od samogłoski lub „h” |
+| `questions` | Mowa spontaniczna – pytania otwarte (też „Oddech przed odpowiedzią”) | pytania, na które odpowiada się pełnymi zdaniami |
 
 Pakiet o tym samym `id` (albo tytule, gdy brak `id`) przy ponownym imporcie zastępuje poprzedni.
 Przykład z treściami własnymi: [przyklad-pakietu.json](przyklad-pakietu.json).

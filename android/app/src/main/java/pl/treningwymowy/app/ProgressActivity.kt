@@ -70,6 +70,10 @@ class ProgressActivity : AppCompatActivity() {
         root.addView(list)
 
         root.addView(Button(this).apply {
+            text = "Wysyłanie wyników na serwer…"; isAllCaps = false
+            setOnClickListener { SyncDialog.show(this@ProgressActivity) }
+        })
+        root.addView(Button(this).apply {
             text = "Udostępnij historię (CSV)"; isAllCaps = false
             setOnClickListener { shareCsv() }
         })

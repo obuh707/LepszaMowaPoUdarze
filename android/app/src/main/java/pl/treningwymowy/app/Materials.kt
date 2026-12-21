@@ -27,7 +27,8 @@ object Materials {
         MELODIC("melodicPhrases", "Mowa śpiewana – krótkie zwroty"),
         SERIES("series", "Szeregi na oddechu"),
         HALF_BREATH("halfBreath", "Pół wdechu i zdanie"),
-        SOFT_ONSET("softOnset", "Miękki początek głosu")
+        SOFT_ONSET("softOnset", "Miękki początek głosu"),
+        QUESTIONS("questions", "Mowa spontaniczna – pytania otwarte")
     }
 
     /** Dodatki do drabinki: do istniejącej głoski (sound = r, l, s, sz, si, kg, pb) albo nowa głoska (z title). */
@@ -49,7 +50,8 @@ object Materials {
         val melodic: List<String>,
         val series: List<VoiceContent.Series>,
         val halfBreath: List<String>,
-        val softOnset: List<List<String>>
+        val softOnset: List<List<String>>,
+        val questions: List<String> = emptyList()
     ) {
         /** Ile pozycji pakiet ma dla danego ćwiczenia. */
         fun count(t: Target): Int = when (t) {
@@ -65,6 +67,7 @@ object Materials {
             Target.SERIES -> series.size
             Target.HALF_BREATH -> halfBreath.size
             Target.SOFT_ONSET -> softOnset.size
+            Target.QUESTIONS -> questions.size
         }
 
         val targets: List<Target> get() = Target.values().filter { count(it) > 0 }
@@ -81,6 +84,7 @@ object Materials {
                 Target.SERIES -> "${series.size} szereg."
                 Target.HALF_BREATH -> "${halfBreath.size} zdań (pół wdechu)"
                 Target.SOFT_ONSET -> "${softOnset.size} grup (miękki start)"
+                Target.QUESTIONS -> "${questions.size} pytań"
             }
         }
     }
@@ -152,7 +156,7 @@ object Materials {
         }
         val pack = Pack(id, title, o.optString("author").trim(), o.optString("note").trim(), sets, ladder,
             o.strings("twisters"), reading, o.strings("emotionSentences"), o.strings("melodicPhrases"), series,
-            o.strings("halfBreath"), soft)
+            o.strings("halfBreath"), soft, o.strings("questions"))
         if (pack.targets.isEmpty()) throw IllegalArgumentException("Pakiet „$title” nie zawiera żadnych materiałów do ćwiczeń.")
         return pack
     }
@@ -246,4 +250,5 @@ object Materials {
     fun halfBreath(): List<String> = active(Target.HALF_BREATH).flatMap { it.halfBreath }
     fun softOnset(): List<List<String>> = active(Target.SOFT_ONSET).flatMap { it.softOnset }
     fun ladder(): List<LadderExtra> = active(Target.LADDER).flatMap { it.ladder }
+    fun questions(): List<String> = active(Target.QUESTIONS).flatMap { it.questions }
 }

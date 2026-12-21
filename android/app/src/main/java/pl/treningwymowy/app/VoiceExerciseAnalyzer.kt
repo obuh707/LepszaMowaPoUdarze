@@ -70,6 +70,50 @@ object VoiceExerciseAnalyzer {
         var halfPhrase = VoiceContent.HALF_BREATH_PHRASES.first()
         var pushTakes: List<ShortArray> = emptyList()
         var softWords: List<String> = emptyList()
+        var squareRow: List<String> = VoiceContent.VOWEL_ROWS.first()
+        var squareLegato = true
+        var nameVowels: List<String> = emptyList()
+        var concAsked: List<VoiceContent.ConcQuestion> = emptyList()
+        var emoVowel: VoiceContent.EmoVowel = VoiceContent.EMO_VOWELS.first()
+    }
+
+    /** Cechy melodii pojedynczej samogłoski (półtony względem początku). */
+    class VowelShape(val dur: Double, val rise: Double, val peak: Double, val dip: Double, val endFromPeak: Double, val db: Double)
+
+    fun vowelShape(raw: ShortArray): VowelShape? {
+        val en = ProsodyAnalyzer.energyTrack(raw)
+        val f0 = ProsodyAnalyzer.pitchTrack(raw)
+        if (en.isEmpty()) return null
+        val maxE = en.maxOrNull() ?: return null
+        val act = en.indices.filter { en[it] > maxE - 20 }
+        if (act.size < 15) return null
+        // najdłuższy ciągły odcinek głosu
+        var bs = act[0]; var be = act[0]; var cs = act[0]; var pv = act[0]
+        for (f in act.drop(1)) { if (f - pv > 15) cs = f; if (f - cs > be - bs) { bs = cs; be = f }; pv = f }
+        val hz = (bs..be).mapNotNull { f0.getOrNull(it)?.takeIf { h -> h > 0 } }
+        if (hz.size < 12) return null
+        fun med(l: List<Double>) = l.sorted()[l.size / 2]
+        val n = hz.size
+        val ref = med(hz.take(maxOf(3, n / 5)))
+        fun st(h: Double) = 12 * kotlin.math.ln(h / ref) / kotlin.math.ln(2.0)
+        val smooth = hz.windowed(5, 1, true) { med(it) }.map { st(it) }
+        val end = med(hz.takeLast(maxOf(3, n / 5))).let { st(it) }
+        val peak = smooth.maxOrNull() ?: 0.0
+        val dip = smooth.take(maxOf(1, n * 3 / 4)).minOrNull() ?: 0.0
+        return VowelShape((be - bs) * 0.01, end, peak, dip, end - peak, (bs..be).map { en[it] }.average())
+    }
+
+    /** Która emocja najbardziej pasuje do melodii – proste reguły (punkty 0–3 dla każdej emocji). */
+    fun guessEmotion(s: VowelShape): List<Pair<String, Double>> {
+        val pts = linkedMapOf(
+            "zdziwienie" to (if (s.rise >= 3) 3.0 else if (s.rise >= 1.5) 1.5 else 0.0) + (if (s.dur in 0.3..1.2) 0.5 else 0.0),
+            "ostrzeżenie" to (if (s.dur <= 0.5) 2.0 else if (s.dur <= 0.7) 1.0 else 0.0) + (if (s.rise < 1.5) 1.0 else 0.0),
+            "zrozumienie" to (if (s.rise <= -1.5 && s.peak < 2.5) 2.5 else 0.0) + (if (s.dur in 0.5..1.6) 0.5 else 0.0),
+            "zachwyt" to (if (s.peak >= 3.5 && s.endFromPeak <= -2.5) 2.5 else 0.0) + (if (s.dur >= 0.7) 0.5 else 0.0),
+            "powątpiewanie" to (if (s.dip <= -1.5 && s.rise - s.dip >= 2.0) 2.5 else 0.0) + (if (s.dur >= 0.6) 0.5 else 0.0),
+            "podziw" to (if (s.dur >= 1.1) 1.5 else 0.0) + (if (s.rise <= -2.5) 1.5 else if (s.rise <= -1.0) 0.5 else 0.0)
+        )
+        return pts.entries.map { it.key to it.value }.sortedByDescending { it.second }
     }
 
     /** Ocena nagrania. [pcm] – nagranie do rozpoznawania mowy (16 kHz, 16 bit), [raw] – surowy dźwięk do pomiarów. */
@@ -838,6 +882,95 @@ object VoiceExerciseAnalyzer {
                 o.colored = coloredText(ev.words)
                 o.values = mapOf("accuracy" to acc.toDouble(), "tapCv" to cv, "rate" to m.speechRate)
                 o.detail = c.pacingSentence
+            }
+            Exercise.VOWEL_SQUARE -> {
+                val row = c.squareRow.joinToString(" – ")
+                if (c.squareLegato) {
+                    val v = VoiceAnalysis.sustainedVowel(raw, maxGapFrames = 25) ?: return null
+                    val okLen = v.durationSec >= 4.0
+                    val okEven = v.loudnessSdDb <= 3.5
+                    val okPitch = (v.pitchSdSt ?: 0.0) <= 2.0
+                    o.headline = if (okLen && okEven) "✅ Cały rząd na jednym wydechu" else if (!okLen) "Rząd za krótki albo się przerwał" else "Głośność się chwiała"
+                    o.headlineTone = if (okLen && okEven) Tone.GOOD else Tone.WARN
+                    o.card("Czas", "%.1f s".format(v.durationSec), if (okLen) "Każda samogłoska wydłużona – tak ma być."
+                        else "Wydłuż każdą samogłoskę (ok. 1 s) i nie przerywaj dźwięku między nimi.", if (okLen) Tone.GOOD else Tone.WARN)
+                    o.card("Równa głośność", "±%.1f dB".format(v.loudnessSdDb), if (okEven) "Głos równy od początku do końca."
+                        else "Pod koniec głos słabnie albo „skacze” – oprzyj go na oddechu.", if (okEven) Tone.GOOD else Tone.WARN)
+                    v.pitchSdSt?.let { o.card("Wysokość", "±%.1f półtonu".format(it), if (okPitch) "Ta sama wysokość – dobrze."
+                        else "Ton „pływa” – trzymaj jedną wysokość, zmieniaj tylko kształt ust.", if (okPitch) Tone.GOOD else Tone.WARN) }
+                    o.values = mapOf("duration" to v.durationSec, "ok" to if (okLen && okEven) 100.0 else 0.0)
+                    o.detail = "płynnie: $row"
+                } else {
+                    val p = VoiceAnalysis.parts(raw, 0, minGap = 6) ?: return null
+                    val short = p.count { it.durationSec <= 0.6 }
+                    val ok = p.size == 6 && short >= 5
+                    o.headline = if (ok) "✅ Sześć krótkich, osobnych samogłosek" else "Samogłosek: ${p.size} z 6"
+                    o.headlineTone = if (ok) Tone.GOOD else Tone.WARN
+                    o.card("Staccato", "${p.size} / 6", if (ok) "Każda samogłoska jak kropka." else "Rozdziel samogłoski wyraźną ciszą i mów je krótko.",
+                        if (ok) Tone.GOOD else Tone.WARN)
+                    o.chart = p.map { it.db }; o.chartTitle = "Głośność kolejnych samogłosek:"
+                    o.values = mapOf("ok" to if (ok) 100.0 else 0.0)
+                    o.detail = "osobno: $row"
+                }
+            }
+            Exercise.NAME_VOWELS -> {
+                val want = c.nameVowels.size
+                if (want == 0) return null
+                val p = VoiceAnalysis.parts(raw, 0, minGap = 5) ?: return null
+                val long = p.count { it.durationSec >= 0.3 }
+                val ok = p.size == want
+                o.headline = if (ok) "✅ Wszystkie samogłoski: ${c.nameVowels.joinToString(" – ")}" else "Usłyszałem ${p.size} samogłosek, powinno być $want"
+                o.headlineTone = if (ok) Tone.GOOD else Tone.WARN
+                o.card("Samogłoski", "${p.size} / $want", if (ok) "Każda osobno – tak ma być."
+                    else if (p.size < want) "Zrób krótką przerwę między samogłoskami – niektóre się zlały." else "Mów każdą samogłoskę jednym dźwiękiem, bez dodatkowych przerw.",
+                    if (ok) Tone.GOOD else Tone.WARN)
+                o.card("Wydłużenie", "$long z ${p.size}", if (long >= p.size - 1) "Samogłoski dobrze wydłużone." else "Wydłuż każdą samogłoskę (ok. pół sekundy).",
+                    if (long >= p.size - 1) Tone.GOOD else Tone.WARN)
+                o.chart = p.map { it.db }; o.chartTitle = "Głośność kolejnych samogłosek:"
+                o.values = mapOf("ok" to if (ok) 100.0 else 0.0)
+                o.detail = c.nameVowels.joinToString("-")
+            }
+            Exercise.CONCENTRATION -> {
+                val hyp = VoskEngine.recognizeFree(pcm)
+                val said = hyp.words.map { WordMatcher.normalize(it) }
+                val res = c.concAsked.map { q -> q to q.answers.any { a -> said.any { it.startsWith(a) } } }
+                val ok = res.count { it.second }
+                val dur = raw.size / 16000.0
+                if (res.isEmpty()) {
+                    o.headline = "Nagranie skończyło się przed pierwszym pytaniem"
+                    o.headlineTone = Tone.WARN
+                } else {
+                    o.headline = if (ok == res.size) "✅ Wszystkie odpowiedzi trafione ($ok z ${res.size})" else "Odpowiedzi: $ok z ${res.size}"
+                    o.headlineTone = if (ok >= res.size - 1) Tone.GOOD else Tone.WARN
+                    res.forEach { (q, hit) ->
+                        o.card(q.text, if (hit) "✅" else "➖", if (hit) "Odpowiedź usłyszana." else "Nie usłyszałem odpowiedzi – mów ją wyraźnie, osobnym słowem.",
+                            if (hit) Tone.GOOD else Tone.WARN)
+                    }
+                }
+                o.card("Czas", "%.0f s".format(dur), "Po odpowiedzi wracaj do samogłosek tam, gdzie skończyłeś – to trening uwagi.", Tone.TEXT)
+                o.values = mapOf("answered" to if (res.isEmpty()) null else 100.0 * ok / res.size)
+                o.detail = "$ok/${res.size}"
+            }
+            Exercise.EMO_VOWEL -> {
+                val s = vowelShape(raw) ?: return null
+                val ranking = guessEmotion(s)
+                val best = ranking.first()
+                val target = c.emoVowel.emotion
+                val tScore = ranking.first { it.first == target }.second
+                val hit = best.second > 0 && (best.first == target || tScore >= best.second)
+                o.headline = if (best.second <= 0) "Nie rozpoznaję emocji – przesadź melodię" else
+                    if (hit) "✅ Brzmiało jak $target ${c.emoVowel.icon}" else "Brzmiało raczej jak: ${best.first}"
+                o.headlineTone = if (hit) Tone.GOOD else Tone.WARN
+                o.card("Melodia", when {
+                    s.rise >= 1.5 -> "↗ w górę o %.1f półtonu".format(s.rise)
+                    s.rise <= -1.5 -> "↘ w dół o %.1f półtonu".format(-s.rise)
+                    else -> "→ prawie płasko"
+                }, "Jak zagrać „$target”: ${VoiceContent.EMO_HOW[target]}.", if (hit) Tone.GOOD else Tone.TEXT)
+                o.card("Długość", "%.1f s".format(s.dur), if (s.dur < 0.5) "Krótko i mocno." else if (s.dur > 1.2) "Długo, przeciągle." else "Średnio.", Tone.TEXT)
+                if (!hit && ranking.size > 1) o.card("Moje zgadywanie", ranking.take(3).joinToString(", ") { it.first },
+                    "Zgaduję tylko po melodii i długości – przesadzaj śmiało.", Tone.SECONDARY)
+                o.values = mapOf("hit" to if (hit) 100.0 else 0.0)
+                o.detail = "${c.emoVowel.vowel} – $target → ${best.first}"
             }
             else -> return null
         }

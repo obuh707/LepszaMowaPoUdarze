@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lepsza Mowa – wyniki</title>
+<link rel="icon" href="ikona.png">
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --text: #1d2733; --muted: #66727f; --line: #e2e7ec;
+    --accent: #1f7a8c; --accent-soft: #e3f1f4; --good: #1b7f4b; --bad: #b3452f;
+    --c1: #1f7a8c; --c2: #c2622d; --c3: #6a4fb3; --c4: #2e8b57; --c5: #b03a6f; --c6: #8a7a1f;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12171c; --card: #1b2229; --text: #e6ebf0; --muted: #94a0ac; --line: #2b343d;
+      --accent: #5bb7c9; --accent-soft: #1f3a41; --good: #5cc48a; --bad: #e0785f;
+      --c1: #5bb7c9; --c2: #e59559; --c3: #a38ef0; --c4: #6cc98f; --c5: #e27aa9; --c6: #cdbb57; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 22px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header img { width: 32px; height: 32px; }
+  header h1 { font-size: 19px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  button, select { font: inherit; color: inherit; }
+  .btn { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger:hover { border-color: var(--bad); color: var(--bad); }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 18px; padding: 18px 22px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .side h2, .main h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 2px 8px; font-weight: 600; }
+  .person { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; cursor: pointer; }
+  .person:hover { border-color: var(--accent); }
+  .person.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .person .n { font-weight: 600; font-size: 16px; }
+  .person .m { color: var(--muted); font-size: 13px; }
+  .strip { display: flex; gap: 3px; margin-top: 8px; }
+  .strip i { flex: 1; height: 10px; border-radius: 2px; background: var(--line); }
+  .strip i.on { background: var(--accent); }
+  .strip i.on2 { background: var(--good); }
+  .nav { display: flex; gap: 8px; margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+  .title-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .title-row h3 { margin: 0; font-size: 24px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .tile .v { font-size: 26px; font-weight: 600; }
+  .tile .l { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 14px; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .c { opacity: .7; font-size: 12px; margin-left: 3px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .chart { width: 100%; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { fill: var(--muted); font-size: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin-top: 4px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); margin-right: 5px; vertical-align: -1px; }
+  .delta.good { color: var(--good); } .delta.bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 14px); grid-auto-columns: 14px; justify-content: start; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+  .cal i { width: 14px; height: 14px; border-radius: 3px; background: var(--line); }
+  .cal i.l1 { background: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .cal i.l2 { background: color-mix(in srgb, var(--accent) 65%, var(--line)); }
+  .cal i.l3 { background: var(--accent); }
+  .cal i.f { visibility: hidden; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1100px) { .row2 { grid-template-columns: 1fr; } }
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty h3 { color: var(--text); }
+  dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); max-width: 560px; padding: 20px 24px; }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  .big { font-size: 22px; font-weight: 600; font-family: Consolas, monospace; }
+  .dev-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .dev-line:last-child { border-bottom: 0; }
+  .tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); padding: 5px 9px; border-radius: 6px; font-size: 13px; display: none; z-index: 20; white-space: nowrap; }
+  .detail { max-width: 420px; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<header>
+  <img src="ikona.png" alt="">
+  <div>
+    <h1 id="srvName">Lepsza Mowa – wyniki</h1>
+    <div class="sub" id="updated">Wczytywanie…</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn" id="howBtn">Jak podłączyć aplikację</button>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <div class="nav">
+      <button class="btn" id="cmpBtn" style="flex:1">Porównanie osób</button>
+    </div>
+    <h2>Osoby i urządzenia</h2>
+    <div id="people"></div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<dialog id="how">
+  <h3 style="margin-top:0">Jak podłączyć aplikację</h3>
+  <p>W aplikacji Lepsza Mowa otwórz <b>Postępy → Wysyłanie wyników na serwer</b> (na komputerze: przycisk
+    <b>Wysyłanie na serwer</b> na ekranie startowym), zaznacz „Wysyłaj wyniki” i wpisz:</p>
+  <p class="muted small">Adres serwera</p>
+  <div class="big" id="howAddr"></div>
+  <p class="muted small">Klucz dostępu</p>
+  <div class="big" id="howKey"></div>
+  <p class="muted small">Imię lub nazwa – dowolna; urządzenia z tą samą nazwą pokazują się tu jako jedna osoba.</p>
+  <p class="small">Telefon musi być w tej samej sieci Wi-Fi co komputer z serwerem. Wyniki wysyłają się same po każdym
+    ćwiczeniu. Dane serwera: <span id="howDir" class="muted"></span></p>
+  <div style="text-align:right"><button class="btn primary" onclick="how.close()">Zamknij</button></div>
+</dialog>
+
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DAY = 86400000;
+const COLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+
+let info = {}, devices = [], catalog = {}, view = { kind: "none" };
+const deviceData = {};          // id → pełne dane (z wynikami)
+const deviceStamp = {};         // id → lastSeen wczytanych danych
+
+// ---------------- pomocnicze ----------------
+const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const fmtDate = t => new Date(t).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" });
+const fmtDT = t => new Date(t).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function rel(t) {
+  if (!t) return "nigdy";
+  const today = dayStart(Date.now()), d = dayStart(t);
+  const hm = new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+  if (d === today) return "dziś " + hm;
+  if (d === today - DAY) return "wczoraj " + hm;
+  const n = Math.round((today - d) / DAY);
+  return n < 7 ? `${n} dni temu` : fmtDate(t);
+}
+const fmtNum = v => v == null || isNaN(v) ? "–" : (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(".", ",");
+const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? b : c;
+const isPhone = d => /android/i.test(d.platform || "");
+const devIcon = d => isPhone(d) ? "📱" : "💻";
+const devLabel = d => (d.platform || "urządzenie").replace(/^Android/, "Android").slice(0, 40);
+const personName = d => (d.alias || d.name || "").trim() || ("Bez nazwy – " + devLabel(d));
+
+function streak(days) {
+  let day = dayStart(Date.now());
+  if (!days.has(day)) day -= DAY;
+  let n = 0;
+  while (days.has(day)) { n++; day = dayStart(day - DAY / 2); }
+  return n;
+}
+
+function exTitle(key) {
+  const e = catalog.exercises?.[key];
+  if (e) return (e.icon ? e.icon + " " : "") + e.title;
+  const m = /^LADDER_(.+)$/.exec(key);
+  return m ? "🪜 Drabinka " + m[1] : key;
+}
+function metricInfo(ex, key) {
+  const fromEx = catalog.exercises?.[ex]?.metrics?.find(m => m.key === key);
+  const g = catalog.metrics?.[key];
+  const m = fromEx || g || {};
+  return { key, label: m.label || key, unit: m.unit || "", higher: m.higher ?? null };
+}
+function metricsFor(ex, entries) {
+  const listed = catalog.exercises?.[ex]?.metrics?.map(m => m.key) || [];
+  const present = new Set();
+  for (const e of entries) for (const k in e) if (typeof e[k] === "number" && k !== "time") present.add(k);
+  const ordered = listed.filter(k => present.has(k));
+  for (const k of present) if (!ordered.includes(k)) ordered.push(k);
+  return ordered.map(k => metricInfo(ex, k));
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error(r.status);
+  return r.headers.get("content-type")?.includes("json") ? r.json() : r.text();
+}
+
+// ---------------- dane ----------------
+function people() {
+  const map = new Map();
+  for (const d of devices) {
+    const n = personName(d);
+    const k = n.toLowerCase();
+    if (!map.has(k)) map.set(k, { name: n, key: k, devices: [] });
+    const g = map.get(k);
+    g.devices.push(d);
+    if (n !== n.toLowerCase() && g.name === g.name.toLowerCase()) g.name = n;   // „Jan Kowalski” zamiast „jan kowalski”
+  }
+  return [...map.values()].sort((a, b) => Math.max(...b.devices.map(d => d.last)) - Math.max(...a.devices.map(d => d.last)));
+}
+
+async function loadDevice(id) {
+  const d = devices.find(x => x.id === id);
+  if (!deviceData[id] || deviceStamp[id] !== d?.lastSeen) {
+    deviceData[id] = await api("/api/device/" + id);
+    deviceStamp[id] = d?.lastSeen;
+  }
+  return deviceData[id];
+}
+
+async function refresh() {
+  try {
+    const [i, dv, c] = await Promise.all([api("/api/info"), api("/api/devices"), api("/api/catalog")]);
+    info = i; devices = dv.devices; catalog = c;
+    $("#srvName").textContent = info.name || "Lepsza Mowa – wyniki";
+    $("#updated").textContent = `${devices.length} ${plural(devices.length, "urządzenie", "urządzenia", "urządzeń")} • odświeżono ${new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}`;
+    renderPeople();
+    await renderMain();
+  } catch (e) {
+    $("#updated").textContent = "Brak połączenia z serwerem – próbuję ponownie…";
+  }
+}
+
+// ---------------- lista osób ----------------
+function renderPeople() {
+  const box = $("#people");
+  const ps = people();
+  if (!ps.length) { box.innerHTML = `<p class="muted small">Jeszcze żadna aplikacja nie wysłała wyników.</p>`; return; }
+  if (view.kind === "none") view = { kind: "person", key: ps[0].key };
+  const today = dayStart(Date.now());
+  box.innerHTML = ps.map(p => {
+    const times = p.devices.flatMap(d => d.recent);
+    const days = new Set(times.map(dayStart));
+    const last = Math.max(...p.devices.map(d => d.last));
+    const strip = Array.from({ length: 14 }, (_, i) => days.has(dayStart(today - (13 - i) * DAY)) ? `<i class="on"></i>` : `<i></i>`).join("");
+    const st = streak(days);
+    return `<div class="person ${view.kind === "person" && view.key === p.key ? "sel" : ""}" data-key="${esc(p.key)}">
+      <div class="n">${esc(p.name)}</div>
+      <div class="m">${p.devices.map(devIcon).join(" ")} • ostatnio ${rel(last)}${st ? ` • seria ${st} ${plural(st, "dzień", "dni", "dni")}` : ""}</div>
+      <div class="strip" title="Ostatnie 14 dni">${strip}</div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".person").forEach(el => el.onclick = () => { view = { kind: "person", key: el.dataset.key }; renderPeople(); renderMain(); });
+}
+
+// ---------------- widok osoby ----------------
+async function renderMain() {
+  const main = $("#main");
+  if (view.kind === "compare") return renderCompare();
+  const p = people().find(x => x.key === view.key);
+  if (!p) {
+    main.innerHTML = `<div class="card empty"><h3>Czekam na pierwsze wyniki</h3>
+      <p>Podłącz aplikację Lepsza Mowa na telefonie lub komputerze – kliknij <b>Jak podłączyć aplikację</b> u góry.</p></div>`;
+    return;
+  }
+  const full = await Promise.all(p.devices.map(d => loadDevice(d.id)));
+  const devFilter = view.dev && p.devices.some(d => d.id === view.dev) ? view.dev : null;
+  const colorOf = id => COLORS[p.devices.findIndex(d => d.id === id) % COLORS.length];
+  let entries = [];
+  full.forEach(d => d.entries.forEach(e => entries.push({ ...e, _dev: d.id })));
+  if (devFilter) entries = entries.filter(e => e._dev === devFilter);
+  entries.sort((a, b) => a.time - b.time);
+
+  const now = Date.now(), today = dayStart(now);
+  const days = new Set(entries.map(e => dayStart(e.time)));
+  const days30 = [...days].filter(d => d > today - 30 * DAY).length;
+  const week = entries.filter(e => e.time > now - 7 * DAY).length;
+  const lastCheck = [...entries].reverse().find(e => e.task === "CHECKUP");
+  const checkAgo = lastCheck ? Math.floor((today - dayStart(lastCheck.time)) / DAY) : null;
+
+  // ćwiczenia wg liczby wyników
+  const byTask = new Map();
+  entries.forEach(e => { if (!byTask.has(e.task)) byTask.set(e.task, []); byTask.get(e.task).push(e); });
+  const tasks = [...byTask.keys()].sort((a, b) => byTask.get(b).length - byTask.get(a).length);
+  if (!view.ex || !byTask.has(view.ex)) { view.ex = tasks[0]; view.metric = null; }
+  const exEntries = byTask.get(view.ex) || [];
+  const metrics = metricsFor(view.ex, exEntries);
+  if (!view.metric || !metrics.some(m => m.key === view.metric)) view.metric = metrics[0]?.key;
+  const metric = metrics.find(m => m.key === view.metric);
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="title-row"><h3>${esc(p.name)}</h3>
+        <span class="muted">${entries.length} ${plural(entries.length, "wynik", "wyniki", "wyników")}${entries.length ? ` • od ${fmtDate(entries[0].time)}` : ""}</span></div>
+      <div class="chips" style="margin-top:10px">
+        ${p.devices.length > 1 ? `<span class="chip ${!devFilter ? "sel" : ""}" data-dev="">Wszystkie urządzenia</span>` : ""}
+        ${p.devices.map(d => `<span class="chip ${devFilter === d.id || p.devices.length === 1 ? "sel" : ""}" data-dev="${d.id}">${devIcon(d)} ${esc(devLabel(d))}</span>`).join("")}
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="v">${streak(days)}</div><div class="l">dni ćwiczeń z rzędu</div></div>
+      <div class="tile"><div class="v">${days30}</div><div class="l">dni z ćwiczeniami w ostatnich 30</div></div>
+      <div class="tile"><div class="v">${week}</div><div class="l">ćwiczeń w ostatnim tygodniu</div></div>
+      <div class="tile"><div class="v">${checkAgo == null ? "–" : checkAgo === 0 ? "dziś" : checkAgo + " d."}</div>
+        <div class="l">${checkAgo == null ? "test tygodniowy: jeszcze nie zrobiony" : checkAgo >= 7 ? "od testu tygodniowego – czas na kolejny" : "od testu tygodniowego"}</div></div>
+    </div>
+    <div class="card">
+      <h2>Kalendarz ćwiczeń (12 tygodni)</h2>
+      <div id="cal"></div>
+    </div>
+    ${tasks.length ? `
+    <div class="card">
+      <h2>Ćwiczenie</h2>
+      <div class="chips">${tasks.map(t => `<span class="chip ${t === view.ex ? "sel" : ""}" data-ex="${esc(t)}">${esc(exTitle(t))}<span class="c">${byTask.get(t).length}</span></span>`).join("")}</div>
+      <h2>Miara</h2>
+      <div class="chips">${metrics.map(m => `<span class="chip ${m.key === view.metric ? "sel" : ""}" data-metric="${esc(m.key)}">${esc(m.label)}${m.unit ? ` <span class="c">${esc(m.unit)}</span>` : ""}</span>`).join("")}</div>
+      <div class="chart" id="chart"></div>
+      <div class="legend" id="legend"></div>
+      <p id="trend"></p>
+    </div>` : ""}
+    <div class="card">
+      <h2>Ostatnie wyniki</h2>
+      <div style="overflow-x:auto"><table id="recent"></table></div>
+    </div>
+    <div class="card">
+      <h2>Urządzenia</h2>
+      ${p.devices.map(d => `<div class="dev-line">
+        <b>${devIcon(d)} ${esc(devLabel(d))}</b>
+        <span class="muted small">aplikacja ${esc(d.app || "?")} • ${d.count} ${plural(d.count, "wynik", "wyniki", "wyników")} • wysłano ${rel(d.lastSeen)} • ${esc(d.lastIp || "")}</span>
+        <span style="flex:1"></span>
+        <button class="btn" data-rename="${d.id}">Zmień nazwę</button>
+        <a class="btn" href="/api/device/${d.id}/csv" style="text-decoration:none">CSV</a>
+        <button class="btn danger" data-del="${d.id}">Usuń</button>
+      </div>`).join("")}
+    </div>`;
+
+  // zdarzenia
+  main.querySelectorAll("[data-dev]").forEach(el => el.onclick = () => { view.dev = el.dataset.dev || null; renderMain(); });
+  main.querySelectorAll("[data-ex]").forEach(el => el.onclick = () => { view.ex = el.dataset.ex; view.metric = null; renderMain(); });
+  main.querySelectorAll("[data-metric]").forEach(el => el.onclick = () => { view.metric = el.dataset.metric; renderMain(); });
+  main.querySelectorAll("[data-rename]").forEach(el => el.onclick = async () => {
+    const d = devices.find(x => x.id === el.dataset.rename);
+    const v = prompt("Nazwa osoby dla tego urządzenia (puste = nazwa z aplikacji):", d.alias || d.name || "");
+    if (v === null) return;
+    await api(`/api/device/${d.id}/alias`, { method: "POST", body: JSON.stringify({ alias: v }) });
+    view = { kind: "person", key: (v.trim() || d.name || ("Bez nazwy – " + devLabel(d))).toLowerCase() };
+    refresh();
+  });
+  main.querySelectorAll("[data-del]").forEach(el => el.onclick = async () => {
+    if (!confirm("Usunąć to urządzenie i jego wyniki z serwera? (Pliki trafią do folderu „usuniete” w danych serwera.)\n\nJeśli aplikacja ma włączone wysyłanie, przy następnym ćwiczeniu wyśle całą historię od nowa.")) return;
+    await api(`/api/device/${el.dataset.del}/delete`, { method: "POST" });
+    view = { kind: "none" };
+    refresh();
+  });
+
+  renderCalendar($("#cal"), entries);
+  if (metric) {
+    const series = devFilter || p.devices.length === 1
+      ? [{ name: "", color: COLORS[0], pts: exEntries.filter(e => e[metric.key] != null).map(e => [e.time, e[metric.key], e]) }]
+      : p.devices.map(d => ({ name: devIcon(d) + " " + devLabel(d), color: colorOf(d.id),
+          pts: exEntries.filter(e => e._dev === d.id && e[metric.key] != null).map(e => [e.time, e[metric.key], e]) })).filter(s => s.pts.length);
+    drawChart($("#chart"), series, metric);
+    $("#legend").innerHTML = series.length > 1 ? series.map(s => `<span style="--dot:${s.color}">${esc(s.name)}</span>`).join("") : "";
+    $("#trend").innerHTML = trendText(series.flatMap(s => s.pts).sort((a, b) => a[0] - b[0]).map(p => p[1]), metric);
+  }
+  renderRecent($("#recent"), entries.slice(-25).reverse(), p.devices.length > 1 && !devFilter ? p.devices : null);
+}
+
+function trendText(vals, m) {
+  if (vals.length < 4) return `<span class="muted small">Za mało wyników, żeby ocenić zmianę (${vals.length}).</span>`;
+  const n = Math.min(5, Math.floor(vals.length / 2));
+  const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
+  const first = avg(vals.slice(0, n)), last = avg(vals.slice(-n)), diff = last - first;
+  let cls = "", word = "";
+  if (m.higher != null && Math.abs(diff) > 1e-9) { const better = (diff > 0) === m.higher; cls = better ? "good" : "bad"; word = better ? " – lepiej" : " – gorzej"; }
+  return `Średnia z ${n} pierwszych: <b>${fmtNum(first)}</b> ${esc(m.unit)} → z ${n} ostatnich: <b>${fmtNum(last)}</b> ${esc(m.unit)}
+    <span class="delta ${cls}">(${diff >= 0 ? "+" : ""}${fmtNum(diff)}${word})</span>
+    ${m.higher == null ? `<span class="muted small"> • dla tej miary nie ma „lepszego” kierunku</span>` : ""}`;
+}
+
+function renderCalendar(el, entries) {
+  const counts = new Map();
+  entries.forEach(e => { const d = dayStart(e.time); counts.set(d, (counts.get(d) || 0) + 1); });
+  const today = dayStart(Date.now());
+  const dow = (new Date(today).getDay() + 6) % 7;      // poniedziałek = 0
+  const start = dayStart(today - (7 * 11 + dow) * DAY);
+  let html = `<div class="cal">`;
+  for (let t = start, i = 0; i < 7 * 12; i++, t = dayStart(t + DAY * 1.5)) {
+    if (t > today) { html += `<i class="f"></i>`; continue; }
+    const c = counts.get(t) || 0;
+    const l = c === 0 ? "" : c < 3 ? "l1" : c < 6 ? "l2" : "l3";
+    html += `<i class="${l}" title="${fmtDate(t)}: ${c} ${plural(c, "ćwiczenie", "ćwiczenia", "ćwiczeń")}"></i>`;
+  }
+  el.innerHTML = html + `</div><div class="muted small">Każdy kwadrat to jeden dzień (kolumny = tygodnie, od poniedziałku). Ciemniejszy = więcej ćwiczeń.</div>`;
+}
+
+function renderRecent(el, rows, devs) {
+  if (!rows.length) { el.innerHTML = `<tr><td class="muted">Brak wyników.</td></tr>`; return; }
+  el.innerHTML = `<tr><th>Kiedy</th>${devs ? "<th></th>" : ""}<th>Ćwiczenie</th><th>Wyniki</th><th>Opis</th></tr>` + rows.map(e => {
+    const ms = metricsFor(e.task, [e]).slice(0, 4).map(m => `${esc(m.label)}: <b>${fmtNum(e[m.key])}</b>${m.unit ? " " + esc(m.unit) : ""}`).join(" • ");
+    const dv = devs ? devs.find(d => d.id === e._dev) : null;
+    return `<tr><td style="white-space:nowrap">${fmtDT(e.time)}</td>${devs ? `<td>${dv ? devIcon(dv) : ""}</td>` : ""}
+      <td>${esc(exTitle(e.task))}</td><td class="small">${ms}</td><td><div class="detail" title="${esc(e.detail)}">${esc(e.detail)}</div></td></tr>`;
+  }).join("");
+}
+
+// ---------------- wykres ----------------
+function drawChart(el, series, m) {
+  const pts = series.flatMap(s => s.pts);
+  if (!pts.length) { el.innerHTML = `<p class="muted">Brak danych dla tej miary.</p>`; return; }
+  const W = Math.max(400, el.clientWidth || 800), H = 280, L = 54, R = 16, T = 14, B = 34;
+  let t0 = Math.min(...pts.map(p => p[0])), t1 = Math.max(...pts.map(p => p[0]));
+  if (t1 - t0 < DAY) { t0 -= DAY / 2; t1 += DAY / 2; }
+  let v0 = Math.min(...pts.map(p => p[1])), v1 = Math.max(...pts.map(p => p[1]));
+  if (v1 - v0 < 1e-9) { v0 -= 1; v1 += 1; }
+  const pad = (v1 - v0) * 0.1; v0 -= pad; v1 += pad;
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (1 - (v - v0) / (v1 - v0)) * (H - T - B);
+  const ticks = niceTicks(v0, v1, 5);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(m.label)}">`;
+  for (const tv of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${y(tv)}" y2="${y(tv)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(tv) + 4}" text-anchor="end">${fmtNum(tv)}</text>`;
+  const nx = Math.max(2, Math.min(7, Math.floor((W - L - R) / 110)));
+  for (let i = 0; i < nx; i++) {
+    const t = t0 + (t1 - t0) * i / (nx - 1);
+    s += `<text x="${x(t)}" y="${H - 10}" text-anchor="${i === 0 ? "start" : i === nx - 1 ? "end" : "middle"}">${new Date(t).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}</text>`;
+  }
+  if (m.unit) s += `<text x="${L - 8}" y="${T - 2}" text-anchor="end">${esc(m.unit)}</text>`;
+  series.forEach((ser, si) => {
+    const ps = [...ser.pts].sort((a, b) => a[0] - b[0]);
+    if (ps.length > 1) s += `<polyline fill="none" stroke="${ser.color}" stroke-opacity=".35" stroke-width="1.5" points="${ps.map(p => `${x(p[0])},${y(p[1])}`).join(" ")}"/>`;
+    // średnia krocząca z 5 – linia trendu
+    if (ps.length >= 5) {
+      const ma = ps.map((p, i) => { const w = ps.slice(Math.max(0, i - 4), i + 1); return [p[0], w.reduce((a, q) => a + q[1], 0) / w.length]; });
+      s += `<polyline fill="none" stroke="${ser.color}" stroke-width="2.5" points="${ma.map(p => `${x(p[0])},${y(p[1])}`).join(" ")}"/>`;
+    }
+    ps.forEach((p, i) => s += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${ser.color}" data-s="${si}" data-i="${i}" style="cursor:pointer"/>`);
+    ser._sorted = ps;
+  });
+  el.innerHTML = s + `</svg><div class="muted small">Kropki – pojedyncze wyniki, gruba linia – średnia z 5 ostatnich.</div>`;
+  const tip = $("#tip");
+  el.querySelectorAll("circle").forEach(c => {
+    c.onmouseenter = ev => {
+      const p = series[c.dataset.s]._sorted[c.dataset.i];
+      tip.innerHTML = `${fmtDT(p[0])}: <b>${fmtNum(p[1])}</b> ${esc(m.unit)}${series.length > 1 ? " • " + esc(series[c.dataset.s].name) : ""}`;
+      tip.style.display = "block"; tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY - 30 + "px";
+    };
+    c.onmouseleave = () => tip.style.display = "none";
+  });
+}
+function niceTicks(a, b, n) {
+  const step0 = (b - a) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= step0) || step0;
+  const out = [];
+  for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+// ---------------- porównanie osób ----------------
+async function renderCompare() {
+  const main = $("#main");
+  const ps = people();
+  const full = await Promise.all(devices.map(d => loadDevice(d.id)));
+  const byPerson = ps.map(p => ({ p, entries: full.filter(d => p.devices.some(x => x.id === d.id)).flatMap(d => d.entries) }));
+  const tasks = [...new Set(byPerson.flatMap(b => b.entries.map(e => e.task)))]
+    .sort((a, b) => exTitle(a).localeCompare(exTitle(b), "pl"));
+  if (!view.ex || !tasks.includes(view.ex)) { view.ex = tasks.includes("CHECKUP") ? "CHECKUP" : tasks[0]; view.metric = null; }
+  const allEx = byPerson.flatMap(b => b.entries.filter(e => e.task === view.ex));
+  const metrics = metricsFor(view.ex, allEx);
+  if (!view.metric || !metrics.some(m => m.key === view.metric)) view.metric = metrics[0]?.key;
+  const m = metrics.find(x => x.key === view.metric);
+
+  main.innerHTML = `<div class="card">
+      <div class="title-row"><h3>Porównanie osób</h3><span class="muted">to samo ćwiczenie i miara u wszystkich</span></div>
+      <p><select id="exSel">${tasks.map(t => `<option value="${esc(t)}" ${t === view.ex ? "selected" : ""}>${esc(exTitle(t))}</option>`).join("")}</select></p>
+      <div class="chips">${metrics.map(x => `<span class="chip ${x.key === view.metric ? "sel" : ""}" data-metric="${esc(x.key)}">${esc(x.label)}</span>`).join("")}</div>
+      <div class="chart" id="chart"></div><div class="legend" id="legend"></div>
+    </div>
+    <div class="card"><h2>Podsumowanie</h2><div style="overflow-x:auto"><table id="sum"></table></div></div>`;
+  $("#exSel").onchange = ev => { view.ex = ev.target.value; view.metric = null; renderCompare(); };
+  main.querySelectorAll("[data-metric]").forEach(el => el.onclick = () => { view.metric = el.dataset.metric; renderCompare(); });
+  if (!m) return;
+  const series = byPerson.map((b, i) => ({ name: b.p.name, color: COLORS[i % COLORS.length],
+    pts: b.entries.filter(e => e.task === view.ex && e[m.key] != null).map(e => [e.time, e[m.key], e]) })).filter(s => s.pts.length);
+  drawChart($("#chart"), series, m);
+  $("#legend").innerHTML = series.map(s => `<span style="--dot:${s.color}">${esc(s.name)}</span>`).join("");
+  const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+  $("#sum").innerHTML = `<tr><th>Osoba</th><th style="text-align:right">Wyników</th><th style="text-align:right">Pierwsze 5</th><th style="text-align:right">Ostatnie 5</th><th style="text-align:right">Ostatni</th><th>Kiedy</th></tr>` +
+    series.map(s => {
+      const ps = [...s.pts].sort((a, b) => a[0] - b[0]), v = ps.map(p => p[1]);
+      return `<tr><td><span class="legend"><span style="--dot:${s.color}">${esc(s.name)}</span></span></td><td class="num">${v.length}</td>
+        <td class="num">${fmtNum(avg(v.slice(0, 5)))}</td><td class="num">${fmtNum(avg(v.slice(-5)))}</td>
+        <td class="num">${fmtNum(v[v.length - 1])}</td><td>${rel(ps[ps.length - 1][0])}</td></tr>`;
+    }).join("");
+}
+
+// ---------------- start ----------------
+$("#howBtn").onclick = () => {
+  const addrs = (info.addresses || []).map(a => `${a}:${info.port}`);
+  $("#howAddr").textContent = addrs.length ? addrs.join("  lub  ") : "brak sieci";
+  $("#howKey").textContent = info.key || "(bez klucza)";
+  $("#howDir").textContent = info.dataDir || "";
+  $("#how").showModal();
+};
+$("#cmpBtn").onclick = () => { view = { kind: "compare" }; renderPeople(); renderMain(); };
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderMain, 200); });
+refresh();
+setInterval(refresh, 20000);
+</script>
+</body>
+</html>
