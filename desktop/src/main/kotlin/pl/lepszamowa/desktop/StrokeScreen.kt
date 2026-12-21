@@ -107,7 +107,7 @@ class StrokeScreen(
 
     private fun JPanel.hint(t: String) = text(t, 14, Palette.textSecondary)
     private fun JPanel.head(t: String) = text(plain(t), 19, Palette.accent, bold = true)
-    private fun JPanel.pic(e: String, px: Int = 110) = htmlLabel(emo(e, px), 18).also { add(it) }
+    private fun JPanel.pic(e: String, px: Int = 110) = JLabel(EmojiIcon(e, px)).apply { alignmentX = Component.LEFT_ALIGNMENT }.also { add(it) }
     private fun JPanel.space(h: Int = 8) { add(gap(h)) }
 
     private fun btn(label: String, primary: Boolean = false, action: () -> Unit) =
@@ -117,8 +117,11 @@ class StrokeScreen(
 
     /** Przycisk z obrazkiem (emoji) i opcjonalnym podpisem. */
     private fun picButton(e: String, label: String? = null, px: Int = 52, action: () -> Unit): JButton =
-        RoundButton("<html><center>${emo(e, px)}${label?.let { "<br>" + escape(it) } ?: ""}</center></html>", size = fs(16)).apply {
-            preferredSize = Dimension(if (label != null) 230 else 170, if (label != null) 130 else 120)
+        RoundButton(label?.let { "<html><center>${escape(it)}</center></html>" } ?: "", size = fs(16)).apply {
+            icon = EmojiIcon(e, px)
+            horizontalTextPosition = SwingConstants.CENTER
+            verticalTextPosition = SwingConstants.BOTTOM
+            preferredSize = Dimension(if (label != null) 230 else 170, if (label != null) 140 else 120)
             addActionListener { action() }
         }
 
@@ -1662,5 +1665,23 @@ class StrokeScreen(
     init {
         val first = startScreen
         if (first != null) runCatching { openScreen(first) }.onFailure { System.err.println("Po udarze: $it"); showHub() } else showHub()
+    }
+}
+
+/** Obrazek-emoji rysowany czcionką emoji Windows (jak znaczki kafelków) – pewniejsze niż emoji w tekście HTML. */
+class EmojiIcon(emoji: String, private val px: Int, private val color: Color = Palette.accentDark) : javax.swing.Icon {
+    private val subst = mapOf("👍" to "✔", "👎" to "✘", "🤷" to "?")
+    private val glyph = Glyphs.pick(subst[emoji] ?: emoji.replace("\u200D", ""), "?", px)
+    override fun getIconWidth() = (px * 1.35).toInt()
+    override fun getIconHeight() = (px * 1.25).toInt()
+    override fun paintIcon(c: Component?, g: java.awt.Graphics, x: Int, y: Int) {
+        val g2 = g.create() as java.awt.Graphics2D
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+        g2.font = glyph.first
+        g2.color = color
+        val fm = g2.fontMetrics
+        val t = glyph.second
+        g2.drawString(t, x + (iconWidth - fm.stringWidth(t)) / 2, y + (iconHeight - fm.height) / 2 + fm.ascent)
+        g2.dispose()
     }
 }
