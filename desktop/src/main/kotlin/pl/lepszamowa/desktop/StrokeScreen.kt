@@ -65,7 +65,11 @@ class StrokeScreen(
     companion object {
         private const val W = 820
         /** Emoji czcionką Windows (jednobarwne) – w etykietach i przyciskach HTML. */
-        fun emo(e: String, px: Int) = "<span style='font-family:\"Segoe UI Emoji\";font-size:${px}px'>${escape(e)}</span>"
+        private val SUBST = mapOf("👍" to "✔", "👎" to "✘", "🤷" to "?")
+        fun emo(e: String, px: Int): String {
+            SUBST[e]?.let { return "<span style='font-family:\"Segoe UI Symbol\";font-size:${px}px'>$it</span>" }
+            return "<span style='font-family:\"Segoe UI Emoji\";font-size:${px}px'>${escape(e)}</span>"
+        }
     }
 
     init {
@@ -78,8 +82,6 @@ class StrokeScreen(
             add(javax.swing.Box.createHorizontalStrut(110), BorderLayout.EAST)
         }, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
-        val first = startScreen
-        if (first != null) runCatching { openScreen(first) }.onFailure { showHub() } else showHub()
     }
 
     override fun close() { stopAudio() }
@@ -878,7 +880,8 @@ class StrokeScreen(
         show("Drille", ::chooseDrillSound) { col ->
             col.head("Drille „$dSound” · zestaw ${dIdx + 1} z ${dSets.size} (${StrokeContent.drillTitle(set)})")
             col.hint("Przeczytaj wszystkie 10 słów szybko, bez zatrzymywania. Jeśli słowo nie wychodzi – weź oddech i idź dalej.")
-            val wordsBox = htmlLabel(set.joinToString("&nbsp;&nbsp; ") { "<b>${escape(it)}</b>" }, fs(30), W).also { col.add(it) }
+            val wordLabels = set.map { JLabel(it).apply { font = Fonts.bold(fs(30)); foreground = Palette.text } }
+            col.add(row(*wordLabels.toTypedArray(), gap = 22))
             val fb = box(col)
             col.buttons(
                 btn("●  Czytaj wszystkie", true) {
@@ -887,14 +890,13 @@ class StrokeScreen(
                     hear(long = true, grammar = set) { free, lim ->
                         val h = lim ?: free
                         val ev = SentenceMatcher.evaluate(set.joinToString(" "), h.words, h.wordConfidences)
-                        wordsBox.text = "<html>" + ev.words.joinToString("&nbsp;&nbsp; ") { wc ->
-                            val c = when (wc.status) {
+                        ev.words.forEachIndexed { i, wc ->
+                            wordLabels.getOrNull(i)?.foreground = when (wc.status) {
                                 SentenceMatcher.WordStatus.OK -> Palette.good
                                 SentenceMatcher.WordStatus.UNCLEAR -> Palette.warn
                                 else -> Palette.bad
                             }
-                            "<b style='color:${Palette.hex(c)}'>${escape(wc.word)}</b>"
-                        } + "</html>"
+                        }
                         val score = (ev.score * 100).roundToInt()
                         val secs = (System.currentTimeMillis() - t0) / 1000.0
                         save(StrokeContent.K_DRILL, mapOf("passed" to score.toDouble(), "time" to secs), "$dSound/${dIdx + 1}")
@@ -1654,5 +1656,11 @@ class StrokeScreen(
         StrokeContent.K_SCRIPT -> listOf(Triple("score", "Zgodność", "%"), Triple("stage", "Etap", "z 5"))
         StrokeContent.K_COMPREHEND, StrokeContent.K_READ, StrokeContent.K_WRITE -> listOf(Triple("correct", "Poprawnie", "%"), Triple("level", "Poziom", ""))
         else -> listOf(Triple("passed", "Zaliczone", "%"))
+    }
+
+    // na końcu klasy: wszystkie pola są już zainicjalizowane
+    init {
+        val first = startScreen
+        if (first != null) runCatching { openScreen(first) }.onFailure { System.err.println("Po udarze: $it"); showHub() } else showHub()
     }
 }

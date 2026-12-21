@@ -10,6 +10,7 @@ apraksją mowy i dyzartrią po udarze (opis w [android/README.md](android/README
 **Mowa po udarze to osobna aplikacja** – inna nazwa, ikona (fioletowa, dymek z sercem) i identyfikator, więc można ją
 zainstalować **obok Lepszej Mowy** na tym samym telefonie (`pl.mowapoudarze.app`) i komputerze
 (menu Start „MowaPoUdarze”, dane w `%APPDATA%\MowaPoUdarze`). Każda z aplikacji ma własną historię ćwiczeń.
+Moduł „Po udarze” jest w obu wersjach – na telefonie i na Windows.
 
 | Folder | Co to jest |
 |---|---|
@@ -82,7 +83,7 @@ zainstalować **obok Lepszej Mowy** na tym samym telefonie (`pl.mowapoudarze.app
 
 <table>
 <tr>
-<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-01-start.png" width="420" alt="Ekran startowy"><br><b>Ekran startowy</b><br><sub>kafelki wszystkich działów, seria dni i termin testu tygodniowego</sub></td>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-01-start.png" width="420" alt="Ekran startowy"><br><b>Ekran startowy</b><br><sub>kafelki wszystkich działów (także „Po udarze”), seria dni i termin testu tygodniowego</sub></td>
 <td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-02-slowa-i-zdania.png" width="420" alt="Słowa i zdania"><br><b>Słowa i zdania</b><br><sub>ustawienia sesji: słowa lub zdania, zestaw, lektor, akcent w zdaniu</sub></td>
 </tr>
 <tr>
@@ -101,6 +102,22 @@ zainstalować **obok Lepszej Mowy** na tym samym telefonie (`pl.mowapoudarze.app
 <td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-09-rozmowa-i-porady.png" width="420" alt="Rozmowa i porady"><br><b>Rozmowa i porady</b><br><sub>narzędzia do rozmowy, porady i lista kontrolna</sub></td>
 <td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-10-materialy.png" width="420" alt="Materiały dodatkowe"><br><b>Materiały dodatkowe</b><br><sub>zaimportowane pakiety i ich przydział do ćwiczeń</sub></td>
 </tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-11-po-udarze.png" width="420" alt="Po udarze – menu"><br><b>Po udarze – menu</b><br><sub>te same ćwiczenia co w telefonie, w sześciu działach</sub></td>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-12-nazywanie.png" width="420" alt="Nazywanie z podpowiedziami"><br><b>Nazywanie z podpowiedziami</b><br><sub>obrazek i coraz mocniejsze podpowiedzi</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-13-terapia-melodyczna.png" width="420" alt="Terapia melodyczna"><br><b>Terapia melodyczna</b><br><sub>sylaby wysokie i niskie, melodia i duży przycisk do stukania</sub></td>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-14-drille.png" width="420" alt="Drille (apraksja)"><br><b>Drille (apraksja)</b><br><sub>10 słów na tę samą głoskę; po próbie kolory: wyraźne / niewyraźne</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-15-skrypt.png" width="420" alt="Skrypty"><br><b>Skrypty</b><br><sub>wyuczone wypowiedzi w 5 etapach – tu „z lukami”</sub></td>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-16-tablica.png" width="420" alt="Tablica komunikacyjna"><br><b>Tablica komunikacyjna</b><br><sub>kliknij, a lektor powie; własne zwroty; karta „Mam afazję”</sub></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-17-rozumienie.png" width="420" alt="Rozumienie ze słuchu"><br><b>Rozumienie ze słuchu</b><br><sub>lektor mówi, Ty wskazujesz obrazek</sub></td>
+<td align="center" valign="top" width="50%"><img src="docs/zrzuty/pc-18-raport.png" width="420" alt="Raport dla logopedy"><br><b>Raport dla logopedy</b><br><sub>14 dni wyników – do skopiowania albo zapisania w pliku</sub></td>
+</tr>
 </table>
 
 <sub>Zrzuty pokazują przykładowe dane (historia ćwiczeń z 3 tygodni, przykładowy pakiet materiałów).
@@ -108,7 +125,7 @@ Robi je automatycznie workflow **„Zrzuty ekranu”** (zakładka Actions → �
 na telefonie test na emulatorze (`android/app/src/androidTest`), na Windows tryb `MowaPoUdarze --screenshots <folder>`.
 Gotowe pliki trafiają do `docs/zrzuty`. Domyślnie powstają tylko zrzuty ekranu startowego i modułu „Po udarze”
 (pozostałe są takie same jak w LepszaMowa); wszystkie – „Run workflow” z zaznaczonym „Wszystkie zrzuty”.
-Wersja na Windows nie ma jeszcze ekranów „Po udarze”.</sub>
+Ekrany „Po udarze” są też w wersji na Windows (pc-11 … pc-18).</sub>
 
 ## Pobieranie gotowych plików
 Po każdej zmianie GitHub sam buduje aplikację. Gotowe pliki są w zakładce
