@@ -78,7 +78,8 @@ class StrokeScreen(
             add(javax.swing.Box.createHorizontalStrut(110), BorderLayout.EAST)
         }, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
-        if (startScreen != null) runCatching { openScreen(startScreen) }.onFailure { showHub() } else showHub()
+        val first = startScreen
+        if (first != null) runCatching { openScreen(first) }.onFailure { showHub() } else showHub()
     }
 
     override fun close() { stopAudio() }
