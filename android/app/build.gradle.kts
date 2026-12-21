@@ -38,7 +38,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "pl.treningwymowy.app"
+        applicationId = "pl.mowapoudarze.app"   // inny niż Lepsza Mowa – obie aplikacje mogą być zainstalowane jednocześnie
         minSdk = 29
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

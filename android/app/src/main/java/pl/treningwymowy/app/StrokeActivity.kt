@@ -1754,7 +1754,7 @@ class StrokeActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         button("📤 Udostępnij (e-mail, komunikator)", primary = true) {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "Lepsza Mowa – raport po udarze")
+                putExtra(Intent.EXTRA_SUBJECT, "Mowa po udarze – raport")
                 putExtra(Intent.EXTRA_TEXT, report)
             }, "Udostępnij raport"))
         }

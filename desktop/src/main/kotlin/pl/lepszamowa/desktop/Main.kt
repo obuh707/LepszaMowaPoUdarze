@@ -47,7 +47,7 @@ fun main(args: Array<String>) {
 }
 
 /** Okno główne: ekran startowy z kafelkami i ekrany ćwiczeń (przełączane). */
-class MainWindow : JFrame("Lepsza Mowa – trening wymowy") {
+class MainWindow : JFrame("Mowa po udarze – trening mowy") {
     private val cards = CardLayout()
     private val content = JPanel(cards)
     private var current: Screen? = null

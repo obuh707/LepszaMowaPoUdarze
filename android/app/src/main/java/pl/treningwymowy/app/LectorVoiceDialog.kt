@@ -110,7 +110,7 @@ object LectorVoiceDialog {
                 list.addView(row)
             }
             list.addView(text("Głosy Piper (licencje otwarte) działają przez silnik sherpa-onnx. Można ich też używać " +
-                "w innych aplikacjach: Ustawienia Androida → Zamiana tekstu na mowę → silnik „LepszaMowa”.", 13f, true).apply {
+                "w innych aplikacjach: Ustawienia Androida → Zamiana tekstu na mowę → silnik „MowaPoUdarze”.", 13f, true).apply {
                 setPadding(0, dp(8), 0, 0)
             })
         }

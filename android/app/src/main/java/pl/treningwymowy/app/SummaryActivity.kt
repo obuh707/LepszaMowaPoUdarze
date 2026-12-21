@@ -154,7 +154,7 @@ class SummaryActivity : AppCompatActivity() {
 
         val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale("pl", "PL")).format(Date())
         val body = buildString {
-            appendLine("Trening wymowy – $date")
+            appendLine("Mowa po udarze – $date")
             appendLine((if (sentences) "Zdania: " else "Słowa: ") + "${results.size}, za 1. razem: $firstTry, po powtórzeniu: $afterRepeat, niezaliczone: ${failed.size}")
             if (folder != null) appendLine("Nagrania: $folder")
             appendLine()
@@ -172,7 +172,7 @@ class SummaryActivity : AppCompatActivity() {
         root.addView(button(getString(R.string.share)) {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, "Trening wymowy – $date")
+                putExtra(Intent.EXTRA_SUBJECT, "Mowa po udarze – $date")
                 putExtra(Intent.EXTRA_TEXT, body)
             }, getString(R.string.share)))
         })
@@ -183,7 +183,7 @@ class SummaryActivity : AppCompatActivity() {
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                     type = "audio/*"
                     putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-                    putExtra(Intent.EXTRA_SUBJECT, "Trening wymowy – nagrania $date")
+                    putExtra(Intent.EXTRA_SUBJECT, "Mowa po udarze – nagrania $date")
                     putExtra(Intent.EXTRA_TEXT, body)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }, getString(R.string.share_recordings)))

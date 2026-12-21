@@ -26,11 +26,11 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
       - name: Zmień nazwę
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk LepszaMowa-android.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MowaPoUdarze-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: LepszaMowa-android.apk
+          path: MowaPoUdarze-android.apk
 
   windows:
     name: Windows (program i instalator)
@@ -45,7 +45,7 @@ jobs:
         working-directory: desktop
         run: .\gradlew.bat --no-daemon windowsApp
       - name: Spakuj do ZIP
-        run: Compress-Archive -Path desktop\build\windows\LepszaMowa -DestinationPath LepszaMowa-windows.zip
+        run: Compress-Archive -Path desktop\build\windows\MowaPoUdarze -DestinationPath MowaPoUdarze-windows.zip
       - name: WiX (potrzebny do .msi)
         continue-on-error: true
         run: |
@@ -61,8 +61,8 @@ jobs:
       - name: Zbierz pliki
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item LepszaMowa-windows.zip out\
-          Get-ChildItem desktop\build\msi\*.msi -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName out\LepszaMowa-windows.msi }
+          Copy-Item MowaPoUdarze-windows.zip out\
+          Get-ChildItem desktop\build\msi\*.msi -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName out\MowaPoUdarze-windows.msi }
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -90,7 +90,7 @@ jobs:
   release:
     name: Wydanie („najnowsza” albo wersja z tagu v…)
     needs: [android, windows, serwer]
-    # wydanie z gałęzi main („najnowsza” + przy nowej wersji stałe „Lepsza Mowa X”) albo z tagu v…;
+    # wydanie z gałęzi main („najnowsza” + przy nowej wersji stałe „Mowa po udarze X”) albo z tagu v…;
     # pull requesty są tylko budowane (pliki w zakładce Actions → Artifacts)
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -106,25 +106,25 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             gh release create "$GITHUB_REF_NAME" out/*/* --repo "$REPO" --verify-tag \
-              --title "Lepsza Mowa ${GITHUB_REF_NAME#v}" \
+              --title "Mowa po udarze ${GITHUB_REF_NAME#v}" \
               --notes "Wersja ${GITHUB_REF_NAME#v} – telefon i Windows.
 
-          - **LepszaMowa-android.apk** – aplikacja na telefon (Android 10+)
-          - **LepszaMowa-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
-          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe
+          - **MowaPoUdarze-android.apk** – aplikacja na telefon (Android 10+)
+          - **MowaPoUdarze-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
+          - **MowaPoUdarze-windows.zip** – wersja bez instalacji: rozpakuj i uruchom MowaPoUdarze.exe
           - **LepszaMowaSerwer-windows.zip** – serwer zbierający wyniki z wielu telefonów i komputerów: rozpakuj i uruchom LepszaMowaSerwer.exe"
             exit 0
           fi
-          # nowa wersja (versionName z Androida) → osobne, stałe wydanie „Lepsza Mowa X” z tagiem vX
+          # nowa wersja (versionName z Androida) → osobne, stałe wydanie „Mowa po udarze X” z tagiem vX
           VER=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android/app/build.gradle.kts | head -1)
           if [ -n "$VER" ] && ! gh release view "v$VER" --repo "$REPO" >/dev/null 2>&1; then
             gh release create "v$VER" out/*/* --repo "$REPO" --target "$GITHUB_SHA" \
-              --title "Lepsza Mowa $VER" \
+              --title "Mowa po udarze $VER" \
               --notes "Wersja $VER – telefon i Windows.
 
-          - **LepszaMowa-android.apk** – aplikacja na telefon (Android 10+)
-          - **LepszaMowa-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
-          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe
+          - **MowaPoUdarze-android.apk** – aplikacja na telefon (Android 10+)
+          - **MowaPoUdarze-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
+          - **MowaPoUdarze-windows.zip** – wersja bez instalacji: rozpakuj i uruchom MowaPoUdarze.exe
           - **LepszaMowaSerwer-windows.zip** – serwer zbierający wyniki z wielu telefonów i komputerów: rozpakuj i uruchom LepszaMowaSerwer.exe"
           fi
           gh release delete najnowsza --repo "$REPO" --cleanup-tag -y || true
@@ -132,7 +132,7 @@ jobs:
             --title "Najnowsza wersja" \
             --notes "Zbudowane automatycznie z ostatnich zmian.
 
-          - **LepszaMowa-android.apk** – aplikacja na telefon (Android 10+)
-          - **LepszaMowa-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
-          - **LepszaMowa-windows.zip** – wersja bez instalacji: rozpakuj i uruchom LepszaMowa.exe
+          - **MowaPoUdarze-android.apk** – aplikacja na telefon (Android 10+)
+          - **MowaPoUdarze-windows.msi** – instalator dla Windows 10/11 (instaluje się bez uprawnień administratora)
+          - **MowaPoUdarze-windows.zip** – wersja bez instalacji: rozpakuj i uruchom MowaPoUdarze.exe
           - **LepszaMowaSerwer-windows.zip** – serwer zbierający wyniki z wielu telefonów i komputerów: rozpakuj i uruchom LepszaMowaSerwer.exe"

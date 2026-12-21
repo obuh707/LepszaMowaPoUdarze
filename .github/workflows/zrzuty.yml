@@ -57,7 +57,7 @@ jobs:
             adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
             adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
             adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
-            timeout 900 adb shell am instrument -w -e class pl.treningwymowy.app.ScreenshotsTest#${{ inputs.wszystkie && 'screenshots' || 'strokeScreenshots' }} pl.treningwymowy.app.test/androidx.test.runner.AndroidJUnitRunner || true
+            timeout 900 adb shell am instrument -w -e class pl.treningwymowy.app.ScreenshotsTest#${{ inputs.wszystkie && 'screenshots' || 'strokeScreenshots' }} pl.mowapoudarze.app.test/androidx.test.runner.AndroidJUnitRunner || true
             adb logcat -d -s Zrzuty:* AndroidRuntime:E TestRunner:* | tail -80 || true
             mkdir -p zrzuty
             adb pull /sdcard/Download/zrzuty zrzuty/android || true

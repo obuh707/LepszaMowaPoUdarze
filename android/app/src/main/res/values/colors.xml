@@ -16,4 +16,6 @@
     <color name="warn">#FFB26A00</color>
     <color name="bad">#FFB4583A</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- tło ikony Mowa po udarze (inne niż w Lepsza Mowa) -->
+    <color name="icon_bg">#7A3E8F</color>
 </resources>

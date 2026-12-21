@@ -308,7 +308,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 .setPositiveButton("Udostępnij") { _, _ ->
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, "Trening wymowy – błąd")
+                        putExtra(Intent.EXTRA_SUBJECT, "Mowa po udarze – błąd")
                         putExtra(Intent.EXTRA_TEXT, report)
                     }, "Udostępnij opis błędu"))
                 }

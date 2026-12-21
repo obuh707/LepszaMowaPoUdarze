@@ -392,7 +392,7 @@ class CheckupActivity : AppCompatActivity() {
         val grey = Paint(p).apply { color = 0xFF5B6F6A.toInt(); textSize = 9f }
         val accent = Paint(bold).apply { color = 0xFF0F6E56.toInt(); textSize = 18f }
         var y = 50f
-        c.drawText("Trening wymowy – raport z testu tygodniowego", 40f, y, accent); y += 20
+        c.drawText("Mowa po udarze – raport z testu tygodniowego", 40f, y, accent); y += 20
         c.drawText(SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("pl", "PL")).format(Date()) + "   •   liczba testów: ${h.size}", 40f, y, grey); y += 26
         val cols = floatArrayOf(40f, 230f, 310f, 390f, 470f)
         listOf("Miara", "Teraz", "Poprzedni", "Pierwszy", "Zmiana").forEachIndexed { i, t -> c.drawText(t, cols[i], y, bold) }
@@ -444,7 +444,7 @@ class CheckupActivity : AppCompatActivity() {
             val cv = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/TreningWymowy")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MowaPoUdarze")
             }
             contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)?.also { u ->
                 contentResolver.openOutputStream(u)?.use { doc.writeTo(it) }
@@ -454,11 +454,11 @@ class CheckupActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this, "Nie udało się zapisać PDF.", android.widget.Toast.LENGTH_LONG).show()
             return
         }
-        android.widget.Toast.makeText(this, "Zapisano w Pobranych/TreningWymowy: $name", android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(this, "Zapisano w Pobranych/MowaPoUdarze: $name", android.widget.Toast.LENGTH_LONG).show()
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Trening wymowy – raport z testu tygodniowego")
+            putExtra(Intent.EXTRA_SUBJECT, "Mowa po udarze – raport z testu tygodniowego")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }, "Udostępnij raport"))
     }

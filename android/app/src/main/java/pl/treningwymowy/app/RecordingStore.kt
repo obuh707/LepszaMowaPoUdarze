@@ -14,7 +14,7 @@ import java.nio.ByteOrder
  */
 object RecordingStore {
 
-    const val ROOT = "TreningWymowy"
+    const val ROOT = "MowaPoUdarze"
 
     fun wav(pcm: ByteArray, rate: Int = VoiceRecorder.RATE): ByteArray {
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {

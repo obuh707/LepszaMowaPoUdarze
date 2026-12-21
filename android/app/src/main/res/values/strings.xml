@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Trening wymowy</string>
+    <string name="app_name">Mowa po udarze</string>
     <string name="start_info_words">Na ekranie pojawi się słowo. Przeczytaj je wyraźnie na głos.\nJeśli nagranie będzie niewyraźne, aplikacja poprosi o powtórzenie.</string>
     <string name="start_info_sentences">Na ekranie pojawi się zdanie. Przeczytaj je wyraźnie na głos.\nAplikacja oceni każde słowo i pokaże, które były niewyraźne.</string>
     <string name="label_mode">Co ćwiczymy</string>
@@ -21,7 +21,7 @@
     <string name="retry_failed">Poćwicz te do powtórki</string>
     <string name="restart">Od początku</string>
     <string name="save_recordings">Zapisuj nagrania</string>
-    <string name="record_info_ok">Nagrania trafią do folderu Muzyka/TreningWymowy</string>
+    <string name="record_info_ok">Nagrania trafią do folderu Muzyka/MowaPoUdarze</string>
     <string name="record_info_google">Przy rozpoznawaniu Google nagrania nie są zapisywane</string>
     <string name="engine_offline">W telefonie (zalecane)</string>
     <string name="engine_google">Google (wymaga internetu)</string>

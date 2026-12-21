@@ -201,7 +201,7 @@ class ProgressActivity : AppCompatActivity() {
         }
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Trening wymowy – historia ćwiczeń")
+            putExtra(Intent.EXTRA_SUBJECT, "Mowa po udarze – historia ćwiczeń")
             putExtra(Intent.EXTRA_TEXT, csv)
         }, "Udostępnij historię"))
     }

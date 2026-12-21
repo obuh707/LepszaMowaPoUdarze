@@ -5,17 +5,17 @@ import pl.treningwymowy.app.VoskEngine
 import java.io.File
 import javax.swing.SwingUtilities
 
-/** Dane aplikacji: na Windows w %APPDATA%\LepszaMowa, gdzie indziej w ~/.lepszamowa. */
+/** Dane aplikacji: na Windows w %APPDATA%\MowaPoUdarze, gdzie indziej w ~/.mowapoudarze. */
 object App : Context(
-    (System.getProperty("lepszamowa.data")?.let { File(it) }
-        ?: System.getenv("APPDATA")?.let { File(it, "LepszaMowa") } ?: File(System.getProperty("user.home"), ".lepszamowa")).also { it.mkdirs() }
+    (System.getProperty("mowapoudarze.data")?.let { File(it) }
+        ?: System.getenv("APPDATA")?.let { File(it, "MowaPoUdarze") } ?: File(System.getProperty("user.home"), ".mowapoudarze")).also { it.mkdirs() }
 ) {
     const val VERSION = "2.3.5"
 
-    /** Folder na raporty i nagrania (Dokumenty\LepszaMowa). */
+    /** Folder na raporty i nagrania (Dokumenty\MowaPoUdarze). */
     val documents: File
         get() = File(System.getProperty("user.home"), "Documents").let { if (it.exists()) it else File(System.getProperty("user.home")) }
-            .let { File(it, "LepszaMowa") }.also { it.mkdirs() }
+            .let { File(it, "MowaPoUdarze") }.also { it.mkdirs() }
 
     fun ui(block: () -> Unit) = SwingUtilities.invokeLater(block)
 

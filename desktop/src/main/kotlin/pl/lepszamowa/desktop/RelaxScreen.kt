@@ -273,7 +273,7 @@ object SwallowTimer {
         sound = withSound
         if (SystemTray.isSupported()) runCatching {
             val img = ImageIO.read(SwallowTimer::class.java.getResource("/icon.png"))
-            tray = TrayIcon(img.getScaledInstance(16, 16, java.awt.Image.SCALE_SMOOTH), "Lepsza Mowa – przypomnienia o przełykaniu").also {
+            tray = TrayIcon(img.getScaledInstance(16, 16, java.awt.Image.SCALE_SMOOTH), "Mowa po udarze – przypomnienia o przełykaniu").also {
                 it.isImageAutoSize = true
                 SystemTray.getSystemTray().add(it)
             }

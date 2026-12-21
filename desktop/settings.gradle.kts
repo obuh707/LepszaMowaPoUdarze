@@ -9,4 +9,4 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "LepszaMowa"
+rootProject.name = "MowaPoUdarze"

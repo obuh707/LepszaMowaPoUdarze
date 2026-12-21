@@ -348,7 +348,7 @@ td{padding:6px;border-bottom:1px solid #E7EFED}.now{font-weight:bold}.good{color
 @media print{.print{display:none}body{margin:12mm}}
 </style></head><body>
 <button class="print" onclick="window.print()">Drukuj / zapisz jako PDF</button>
-<h1>Lepsza Mowa – raport z testu tygodniowego</h1>
+<h1>Mowa po udarze – raport z testu tygodniowego</h1>
 <div class="sub">$date &nbsp;•&nbsp; liczba testów: ${h.size}</div>
 <table><tr><th>Miara</th><th>Teraz</th><th>Poprzedni</th><th>Pierwszy</th><th>Zmiana</th></tr>
 $rows</table>

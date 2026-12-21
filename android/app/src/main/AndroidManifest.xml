@@ -100,7 +100,7 @@
         <service
             android:name=".PiperTtsService"
             android:exported="true"
-            android:label="LepszaMowa – głosy Piper">
+            android:label="MowaPoUdarze – głosy Piper">
             <intent-filter>
                 <action android:name="android.intent.action.TTS_SERVICE" />
                 <category android:name="android.intent.category.DEFAULT" />

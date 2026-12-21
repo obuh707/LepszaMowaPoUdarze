@@ -72,25 +72,25 @@ java {
 
 application {
     mainClass.set("pl.lepszamowa.desktop.MainKt")
-    applicationName = "LepszaMowa"
+    applicationName = "MowaPoUdarze"
     applicationDefaultJvmArgs = listOf("-Dfile.encoding=UTF-8", "-Djna.encoding=UTF-8", "-Dsun.java2d.uiScale.enabled=true")
 }
 
 /** Moduły Javy dołączane do programu (okna, dźwięk, HTTPS do pobrania modelu, polskie daty, JNA). */
 val runtimeModules = "java.se,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.localedata,jdk.charsets,jdk.unsupported,jdk.zipfs,jdk.accessibility"
 
-/** Gotowy program dla Windows (folder z LepszaMowa.exe, z Javą w środku) – bez instalowania. */
+/** Gotowy program dla Windows (folder z MowaPoUdarze.exe, z Javą w środku) – bez instalowania. */
 tasks.register<Exec>("windowsApp") {
     group = "distribution"
     dependsOn("installDist")
-    val lib = layout.buildDirectory.dir("install/LepszaMowa/lib").get().asFile
+    val lib = layout.buildDirectory.dir("install/MowaPoUdarze/lib").get().asFile
     val out = layout.buildDirectory.dir("windows").get().asFile
     doFirst { out.deleteRecursively(); out.mkdirs() }
-    commandLine("jpackage", "--type", "app-image", "--name", "LepszaMowa",
-        "--app-version", project.version.toString(), "--vendor", "LepszaMowa",
-        "--input", lib.absolutePath, "--main-jar", "LepszaMowa-${project.version}.jar",
+    commandLine("jpackage", "--type", "app-image", "--name", "MowaPoUdarze",
+        "--app-version", project.version.toString(), "--vendor", "MowaPoUdarze",
+        "--input", lib.absolutePath, "--main-jar", "MowaPoUdarze-${project.version}.jar",
         "--main-class", "pl.lepszamowa.desktop.MainKt",
-        "--icon", file("packaging/LepszaMowa.ico").absolutePath,
+        "--icon", file("packaging/MowaPoUdarze.ico").absolutePath,
         "--java-options", "-Dfile.encoding=UTF-8", "--java-options", "-Djna.encoding=UTF-8",
         "--add-modules", runtimeModules,
         "--dest", out.absolutePath)
@@ -100,18 +100,18 @@ tasks.register<Exec>("windowsApp") {
 tasks.register<Exec>("windowsMsi") {
     group = "distribution"
     dependsOn("installDist")
-    val lib = layout.buildDirectory.dir("install/LepszaMowa/lib").get().asFile
+    val lib = layout.buildDirectory.dir("install/MowaPoUdarze/lib").get().asFile
     val out = layout.buildDirectory.dir("msi").get().asFile
     doFirst { out.deleteRecursively(); out.mkdirs() }
-    commandLine("jpackage", "--type", "msi", "--name", "LepszaMowa",
-        "--app-version", project.version.toString(), "--vendor", "LepszaMowa",
-        "--input", lib.absolutePath, "--main-jar", "LepszaMowa-${project.version}.jar",
+    commandLine("jpackage", "--type", "msi", "--name", "MowaPoUdarze",
+        "--app-version", project.version.toString(), "--vendor", "MowaPoUdarze",
+        "--input", lib.absolutePath, "--main-jar", "MowaPoUdarze-${project.version}.jar",
         "--main-class", "pl.lepszamowa.desktop.MainKt",
-        "--icon", file("packaging/LepszaMowa.ico").absolutePath,
+        "--icon", file("packaging/MowaPoUdarze.ico").absolutePath,
         "--java-options", "-Dfile.encoding=UTF-8", "--java-options", "-Djna.encoding=UTF-8",
         "--add-modules", runtimeModules,
         "--win-menu", "--win-shortcut", "--win-dir-chooser", "--win-per-user-install",
-        "--win-menu-group", "LepszaMowa",
-        "--win-upgrade-uuid", "6b3f1f7e-2a8e-4c35-9d41-5c1f0a7b9e21",
+        "--win-menu-group", "MowaPoUdarze",
+        "--win-upgrade-uuid", "8343aeed-8f33-4d77-92f7-43be278d2931",   // inny niż Lepsza Mowa – instalują się obok siebie
         "--dest", out.absolutePath)
 }

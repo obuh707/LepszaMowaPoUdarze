@@ -1,11 +1,15 @@
-# Lepsza Mowa po udarze – trening mowy
+# Mowa po udarze – trening mowy
 
 Aplikacja do ćwiczenia wymowy, głosu i mowy spontanicznej – z oceną nagrań, pomiarami głosu
 (m.in. drżenie, jitter, shimmer, głośność, tempo) i tygodniowym raportem dla logopedy.
 
-Ta wersja powstała na bazie [Lepsza Mowa](https://github.com/obuh707/LepszaMowa) 2.2 i różni się od niej
+Ta wersja powstała na bazie [Lepsza Mowa](https://github.com/obuh707/LepszaMowa) (obecnie 2.3.5) i różni się od niej
 **ekranem startowym** (nowy kafelek) oraz **modułem „🧠 Po udarze”** – ćwiczeniami dla osób z afazją,
 apraksją mowy i dyzartrią po udarze (opis w [android/README.md](android/README.md#po-udarze-kafelek--po-udarze-strokeactivitykt-treści-strokecontentkt)).
+
+**Mowa po udarze to osobna aplikacja** – inna nazwa, ikona (fioletowa, dymek z sercem) i identyfikator, więc można ją
+zainstalować **obok Lepszej Mowy** na tym samym telefonie (`pl.mowapoudarze.app`) i komputerze
+(menu Start „MowaPoUdarze”, dane w `%APPDATA%\MowaPoUdarze`). Każda z aplikacji ma własną historię ćwiczeń.
 
 | Folder | Co to jest |
 |---|---|
@@ -101,7 +105,7 @@ apraksją mowy i dyzartrią po udarze (opis w [android/README.md](android/README
 
 <sub>Zrzuty pokazują przykładowe dane (historia ćwiczeń z 3 tygodni, przykładowy pakiet materiałów).
 Robi je automatycznie workflow **„Zrzuty ekranu”** (zakładka Actions → „Run workflow”, albo push do gałęzi `zrzuty…`):
-na telefonie test na emulatorze (`android/app/src/androidTest`), na Windows tryb `LepszaMowa --screenshots <folder>`.
+na telefonie test na emulatorze (`android/app/src/androidTest`), na Windows tryb `MowaPoUdarze --screenshots <folder>`.
 Gotowe pliki trafiają do `docs/zrzuty`. Domyślnie powstają tylko zrzuty ekranu startowego i modułu „Po udarze”
 (pozostałe są takie same jak w LepszaMowa); wszystkie – „Run workflow” z zaznaczonym „Wszystkie zrzuty”.
 Wersja na Windows nie ma jeszcze ekranów „Po udarze”.</sub>
@@ -110,9 +114,9 @@ Wersja na Windows nie ma jeszcze ekranów „Po udarze”.</sub>
 Po każdej zmianie GitHub sam buduje aplikację. Gotowe pliki są w zakładce
 **Releases → „Najnowsza wersja”** (po prawej stronie strony repozytorium):
 
-- `LepszaMowa-android.apk` – telefon (Android 10+),
-- `LepszaMowa-windows.msi` – instalator dla Windows,
-- `LepszaMowa-windows.zip` – Windows bez instalacji (rozpakuj, uruchom `LepszaMowa.exe`),
+- `MowaPoUdarze-android.apk` – telefon (Android 10+),
+- `MowaPoUdarze-windows.msi` – instalator dla Windows,
+- `MowaPoUdarze-windows.zip` – Windows bez instalacji (rozpakuj, uruchom `MowaPoUdarze.exe`),
 - `LepszaMowaSerwer-windows.zip` – serwer zbierający wyniki z wielu telefonów i komputerów i pokazujący je
   w przeglądarce (rozpakuj, uruchom `LepszaMowaSerwer.exe`) – szczegóły w [server/README.md](server/README.md).
 
